@@ -84,6 +84,7 @@ namespace MediCare.Web.Areas.Identity.Pages.Account
 
             [Required]
             [StringLength(14, MinimumLength = 14, ErrorMessage = "National ID must be exactly 14 digits.")]
+            [RegularExpression(@"^\d{14}$", ErrorMessage = "National ID must be exactly 14 digits.")]
             [Display(Name = "National ID")]
             public string NationalId { get; set; } = default!;
 

@@ -1,7 +1,5 @@
 global using MediCare.Data;
 global using MediCare.Data.Entities;
-using MediCare.Data.Entities;
-using MediCare.Data;
 using MediCare.Services;
 using MediCare.Data.Repositories;
 using MediCare.Data.UnitOfWork;
@@ -31,6 +29,7 @@ builder.Services.AddScoped<IAdminService, AdminService>();
 builder.Services.AddScoped<IMedicalRecordService, MedicalRecordService>();
 builder.Services.AddScoped<IRegistrationService, RegistrationService>();
 builder.Services.AddHttpClient<IAiAssistantService, AiAssistantService>();
+builder.Services.AddAntiforgery(options => options.HeaderName = "RequestVerificationToken");
 builder.Services.AddControllersWithViews();
 builder.Services.AddSignalR();
 

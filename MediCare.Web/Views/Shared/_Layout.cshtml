@@ -115,6 +115,7 @@
                     <div id="aiAssistantTyping" class="ai-message ai-message-assistant ai-typing d-none" role="status">Thinking…</div>
                 </div>
                 <form id="aiAssistantForm" class="ai-assistant-input">
+                    @Html.AntiForgeryToken()
                     <label class="visually-hidden" for="aiAssistantInput">Describe your symptoms</label>
                     <input id="aiAssistantInput" class="form-control" type="text" maxlength="2000" placeholder="Describe your symptoms…" autocomplete="off" required />
                     <button id="aiAssistantSend" class="btn btn-primary" type="submit">Send</button>
@@ -226,6 +227,7 @@
                 const messages = document.getElementById('aiAssistantMessages');
                 const typing = document.getElementById('aiAssistantTyping');
                 const askUrl = '@Url.Action("Ask", "AiAssistant")';
+                const antiforgeryToken = form.querySelector('input[name="__RequestVerificationToken"]').value;
 
                 function setPanelOpen(isOpen) {
                     panel.classList.toggle('d-none', !isOpen);
@@ -267,7 +269,10 @@
                     try {
                         const response = await fetch(askUrl, {
                             method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'RequestVerificationToken': antiforgeryToken
+                            },
                             body: JSON.stringify({ message: trimmedMessage })
                         });
                         const result = await response.json();

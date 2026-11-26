@@ -27,7 +27,7 @@ public sealed class RegistrationService : IRegistrationService
         TimeSpan endTime,
         IReadOnlyCollection<string>? availableDays)
     {
-        if (nationalId is null || nationalId.Length != 14 || !nationalId.All(char.IsDigit))
+        if (nationalId is null || !System.Text.RegularExpressions.Regex.IsMatch(nationalId, @"^\d{14}$"))
         {
             return new RegistrationValidationResult(
                 false,

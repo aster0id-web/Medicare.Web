@@ -16,6 +16,7 @@ public sealed class AiAssistantController : Controller
     }
 
     [HttpPost("Ask")]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> Ask(
         [FromBody] AiChatRequestDto? request,
         CancellationToken cancellationToken)

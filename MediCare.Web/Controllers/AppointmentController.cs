@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.SignalR;
 using MediCare.Web.Hubs;
 using System;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Logging;
 
 namespace MediCare.Web.Controllers
 {
@@ -16,14 +17,17 @@ namespace MediCare.Web.Controllers
         private readonly IAppointmentService _appointmentService;
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly IHubContext<NotificationHub> _hubContext;
+        private readonly ILogger<AppointmentController> _logger;
 
         public AppointmentController(IAppointmentService appointmentService,
                                      UserManager<ApplicationUser> userManager,
-                                     IHubContext<NotificationHub> hubContext)
+                                     IHubContext<NotificationHub> hubContext,
+                                     ILogger<AppointmentController> logger)
         {
             _appointmentService = appointmentService;
             _userManager = userManager;
             _hubContext = hubContext;
+            _logger = logger;
         }
 
         [Authorize(Roles = "Patient")]
@@ -103,7 +107,7 @@ namespace MediCare.Web.Controllers
                 return View(appointment);
             }
 
-            await _hubContext.Clients.User(result.DoctorUserId!).SendAsync(
+            await TrySendNotificationAsync(result.DoctorUserId!,
                 "ReceiveNotification",
                 "Appointment Rescheduled",
                 $"{result.ActorFullName} rescheduled an appointment to {result.AppointmentDateTime}.",
@@ -165,7 +169,7 @@ namespace MediCare.Web.Controllers
 
             if (!string.IsNullOrEmpty(result.DoctorUserId))
             {
-                await _hubContext.Clients.User(result.DoctorUserId).SendAsync(
+                await TrySendNotificationAsync(result.DoctorUserId,
                     "ReceiveNotification",
                     "New Appointment Booked",
                     $"{result.ActorFullName} booked an appointment for {result.AppointmentDateTime}.",
@@ -196,7 +200,7 @@ namespace MediCare.Web.Controllers
 
             if (!string.IsNullOrEmpty(result.PatientUserId))
             {
-                await _hubContext.Clients.User(result.PatientUserId).SendAsync(
+                await TrySendNotificationAsync(result.PatientUserId,
                     "ReceiveNotification",
                     "Appointment Status Updated",
                     $"Dr. {result.ActorFullName} marked your appointment as {result.Status} for {result.AppointmentDateTime}.",
@@ -228,7 +232,7 @@ namespace MediCare.Web.Controllers
 
             if (!string.IsNullOrEmpty(result.DoctorUserId))
             {
-                await _hubContext.Clients.User(result.DoctorUserId).SendAsync(
+                await TrySendNotificationAsync(result.DoctorUserId,
                     "ReceiveNotification",
                     "Appointment Cancelled",
                     $"{result.ActorFullName} cancelled an appointment for {result.AppointmentDateTime}.",
@@ -237,6 +241,18 @@ namespace MediCare.Web.Controllers
 
             TempData["SuccessMessage"] = "Appointment cancelled successfully.";
             return RedirectToAction("Patient", "Dashboard");
+        }
+
+        private async Task TrySendNotificationAsync(string userId, string eventName, params object?[] arguments)
+        {
+            try
+            {
+                await _hubContext.Clients.User(userId).SendCoreAsync(eventName, arguments);
+            }
+            catch (Exception exception)
+            {
+                _logger.LogWarning(exception, "SignalR notification {EventName} failed for user {UserId}.", eventName, userId);
+            }
         }
     }
 }

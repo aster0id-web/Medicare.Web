@@ -26,7 +26,7 @@
                             <label for="specializationSelect" class="form-label fw-bold">Department</label>
                             <select id="specializationSelect" class="form-select" required>
                                 <option value="" disabled selected="@(ViewBag.SpecializationId == null)">-- Choose Specialization --</option>
-                                @foreach (var spec in ViewBag.Specializations as IEnumerable<dynamic>)
+                                @foreach (var spec in (ViewBag.Specializations as IEnumerable<dynamic> ?? Enumerable.Empty<dynamic>()))
                                 {
                                     <option value="@spec.Id" selected="@(ViewBag.SpecializationId != null && (int)ViewBag.SpecializationId == (int)spec.Id)">@spec.Name</option>
                                 }

@@ -58,10 +58,10 @@ public class MedicalRecordsController : Controller
             return View();
         }
 
-        const long maxFileSize = 5 * 1024 * 1024;
+        const long maxFileSize = 10 * 1024 * 1024;
         if (file.Length > maxFileSize)
         {
-            ModelState.AddModelError("file", "The file size must not exceed 5 MB.");
+            ModelState.AddModelError("file", "The file size must not exceed 10 MB.");
             await LoadUploadPatientsAsync();
             return View();
         }
@@ -133,44 +133,20 @@ public class MedicalRecordsController : Controller
             return Forbid();
 
         var privateRoot = Path.GetFullPath(Path.Combine(_env.ContentRootPath, "App_Data", "MedicalRecords"));
-        var privatePath = Path.GetFullPath(Path.Combine(privateRoot, Path.GetFileName(record.FilePath ?? string.Empty)));
         var privatePrefix = privateRoot.EndsWith(Path.DirectorySeparatorChar)
             ? privateRoot
             : privateRoot + Path.DirectorySeparatorChar;
-
-        string? resolvedPath = privatePath.StartsWith(privatePrefix, StringComparison.OrdinalIgnoreCase) &&
-                               System.IO.File.Exists(privatePath)
-            ? privatePath
-            : null;
-
-        if (resolvedPath == null &&
-            record.FilePath.StartsWith("/uploads/records/", StringComparison.OrdinalIgnoreCase))
-        {
-            var legacyFileName = Path.GetFileName(record.FilePath);
-            if (!string.IsNullOrWhiteSpace(legacyFileName) &&
-                string.Equals(legacyFileName, record.FileName, StringComparison.OrdinalIgnoreCase))
-            {
-                var legacyRoot = Path.GetFullPath(Path.Combine(_env.WebRootPath, "uploads", "records"));
-                var legacyPath = Path.GetFullPath(Path.Combine(legacyRoot, legacyFileName));
-                var legacyPrefix = legacyRoot.EndsWith(Path.DirectorySeparatorChar)
-                    ? legacyRoot
-                    : legacyRoot + Path.DirectorySeparatorChar;
-                if (legacyPath.StartsWith(legacyPrefix, StringComparison.OrdinalIgnoreCase) &&
-                    System.IO.File.Exists(legacyPath))
-                {
-                    resolvedPath = legacyPath;
-                }
-            }
-        }
-
-        if (resolvedPath == null)
+        var privatePath = Path.GetFullPath(Path.Combine(privateRoot, Path.GetFileName(record.FilePath ?? string.Empty)));
+        if (!privatePath.StartsWith(privatePrefix, StringComparison.OrdinalIgnoreCase) ||
+            !System.IO.File.Exists(privatePath))
             return NotFound();
 
         var contentTypeProvider = new FileExtensionContentTypeProvider();
-        if (!contentTypeProvider.TryGetContentType(record.FileName, out var contentType))
+        var downloadFileName = Path.GetFileName(record.FileName ?? "medical-record");
+        if (!contentTypeProvider.TryGetContentType(downloadFileName, out var contentType))
             contentType = "application/octet-stream";
 
-        return PhysicalFile(resolvedPath, contentType, Path.GetFileName(record.FileName));
+        return PhysicalFile(privatePath, contentType, downloadFileName);
     }
 
     private async Task LoadUploadPatientsAsync()

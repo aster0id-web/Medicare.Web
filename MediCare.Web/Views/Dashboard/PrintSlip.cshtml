@@ -1,0 +1,75 @@
+@model MediCare.Services.AppointmentConfirmationData
+
+@{
+	ViewData["Title"] = "Appointment Confirmation";
+	Layout = "_Layout";
+}
+
+<div class="print-slip-shell">
+	<article class="card print-slip-card mx-auto">
+		<header class="print-slip-header">
+			<div class="d-flex align-items-center gap-2">
+				<span class="print-slip-brand-mark"><i class="bi bi-heart-pulse-fill" aria-hidden="true"></i></span>
+				<div>
+					<div class="h4 mb-0 fw-bold">MediCare</div>
+					<div class="small">Connected care, centered on you</div>
+				</div>
+			</div>
+			<div class="text-end">
+				<div class="small text-uppercase fw-bold">Appointment confirmation</div>
+				<div class="h5 mb-0">#MC-@Model.Id</div>
+			</div>
+		</header>
+
+		<div class="card-body p-4 p-md-5">
+			<div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-start gap-3 mb-4">
+				<div>
+					<p class="text-uppercase small fw-bold text-secondary mb-1">Booking reference</p>
+					<h1 class="h3 mb-0">Appointment confirmed</h1>
+				</div>
+				<span class="status-pill status-@Model.Status.ToString().ToLowerInvariant()">@Model.Status</span>
+			</div>
+
+			<div class="print-slip-highlight mb-4">
+				<div class="small text-uppercase fw-bold mb-1">Scheduled for</div>
+				<div class="h4 mb-0">@Model.AppointmentDateTime.ToString("dddd, MMMM d, yyyy")</div>
+				<div class="fs-5">@Model.AppointmentDateTime.ToString("h:mm tt")</div>
+			</div>
+
+			<dl class="row print-slip-details mb-4">
+				<dt class="col-sm-4">Patient</dt>
+				<dd class="col-sm-8">@Model.PatientName</dd>
+				<dt class="col-sm-4">Doctor</dt>
+				<dd class="col-sm-8">Dr. @Model.DoctorName</dd>
+				<dt class="col-sm-4">Consultation fee</dt>
+				<dd class="col-sm-8">@Model.ConsultationFee.ToString("N0") EGP</dd>
+				<dt class="col-sm-4">Department</dt>
+				<dd class="col-sm-8">@Model.Specialization</dd>
+				<dt class="col-sm-4">Appointment status</dt>
+				<dd class="col-sm-8">@Model.Status</dd>
+				<dt class="col-sm-4">Payment method</dt>
+				<dd class="col-sm-8">@Model.PaymentMethod</dd>
+				<dt class="col-sm-4">Payment status</dt>
+				<dd class="col-sm-8"><span class="badge payment-status-badge">@Model.PaymentStatus</span></dd>
+				@if (!string.IsNullOrWhiteSpace(Model.Notes))
+				{
+					<dt class="col-sm-4">Visit notes</dt>
+					<dd class="col-sm-8 text-break">@Model.Notes</dd>
+				}
+			</dl>
+
+			<div class="print-slip-clinic mb-4">
+				<h2 class="h6 fw-bold">MediCare Clinic</h2>
+				<p class="mb-1">Please arrive 15 minutes before your appointment.</p>
+				<p class="mb-0">Bring your appointment reference and any relevant medical information.</p>
+			</div>
+
+			<p class="small text-secondary mb-0">This confirmation is for your records. If you need to change your appointment, please contact the clinic.</p>
+		</div>
+
+		<footer class="print-slip-actions d-flex flex-wrap justify-content-end gap-2 px-4 pb-4 px-md-5 pb-md-5">
+			<a asp-controller="Dashboard" asp-action="Patient" class="btn btn-outline-secondary app-print-hide">Back</a>
+			<button type="button" class="btn btn-primary app-print-hide" onclick="window.print()"><i class="bi bi-printer me-2" aria-hidden="true"></i>Print / Save as PDF</button>
+		</footer>
+	</article>
+</div>

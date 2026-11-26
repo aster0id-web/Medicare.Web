@@ -5,8 +5,9 @@ using MediCare.Data.Entities;
 
 namespace MediCare.Data
 {
-    public class MediCareDbContext : IdentityDbContext<IdentityUser>
+    public class MediCareDbContext : IdentityDbContext<ApplicationUser>
     {
+
         public MediCareDbContext(DbContextOptions<MediCareDbContext> options)
             : base(options)
         {
@@ -15,11 +16,15 @@ namespace MediCare.Data
         public DbSet<Doctor> Doctors { get; set; }
         public DbSet<Patient> Patients { get; set; }
         public DbSet<Appointment> Appointments { get; set; }
+        public DbSet<MedicalRecord> MedicalRecords { get; set; }
         public DbSet<MedicalSpecialization> MedicalSpecializations { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+
+            modelBuilder.Entity<MedicalSpecialization>()
+                .ToTable("MedicalSpecialization");
 
             // Link Doctor to MedicalSpecialization
             modelBuilder.Entity<Doctor>()
@@ -41,6 +46,11 @@ namespace MediCare.Data
                 .HasForeignKey(a => a.PatientId)
                 .OnDelete(DeleteBehavior.Restrict);
 
+            modelBuilder.Entity<Appointment>()
+                .HasIndex(appointment => new { appointment.DoctorId, appointment.AppointmentDateTime })
+                .IsUnique()
+                .HasFilter("[Status] <> 2");
+
             // Seed MedicalSpecializations
             modelBuilder.Entity<MedicalSpecialization>().HasData(
                 new MedicalSpecialization { Id = 1, Name = "Cardiology", Description = "Heart and vascular system" },
@@ -58,7 +68,7 @@ namespace MediCare.Data
             modelBuilder.Entity<IdentityRole>().HasData(adminRole, doctorRole, patientRole);
 
             // Seed default admin user
-            var adminUser = new IdentityUser
+            var adminUser = new ApplicationUser
             {
                 Id = "admin-uid",
                 UserName = "admin@medicare.com",
@@ -71,7 +81,7 @@ namespace MediCare.Data
                 ConcurrencyStamp = Guid.NewGuid().ToString("D")
             };
 
-            modelBuilder.Entity<IdentityUser>().HasData(adminUser);
+            modelBuilder.Entity<ApplicationUser>().HasData(adminUser);
 
             // Assign Admin role to default admin user
             modelBuilder.Entity<IdentityUserRole<string>>().HasData(new IdentityUserRole<string>

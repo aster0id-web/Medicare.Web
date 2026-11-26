@@ -1,0 +1,107 @@
+﻿@{
+    ViewData["Title"] = "Upload Medical Record";
+}
+
+<div class="container px-3 px-md-4 my-4 my-md-5">
+    <div class="row justify-content-center">
+    <div class="col-12 col-md-10 col-lg-8 col-xl-7">
+    <div class="card shadow-sm p-3 p-sm-4 p-md-5">
+        <div class="card-header border-0">
+            <h1 class="h4 mb-0"><i class="bi bi-cloud-upload me-2" aria-hidden="true"></i>Upload Medical Record</h1>
+        </div>
+        <div class="card-body">
+            <form asp-action="Upload" method="post" enctype="multipart/form-data" class="row g-3">
+                @Html.AntiForgeryToken()
+                <div class="col-12">
+                    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+                </div>
+                <div class="col-12">
+                    <label for="patientLookupInput" class="form-label">Search by National ID or Name</label>
+                    <input type="search" id="patientLookupInput" class="form-control" placeholder="Type 14-digit National ID or patient name..." autocomplete="off" />
+                </div>
+                <div class="col-12">
+                    <label for="patientSelect" class="form-label">Select Patient</label>
+                    <select id="patientSelect" class="form-select" required>
+                        <option value="">Choose a patient...</option>
+                        @foreach (var patient in ViewBag.Patients as IEnumerable<MediCare.Services.MedicalRecordPatientLookup> ?? Enumerable.Empty<MediCare.Services.MedicalRecordPatientLookup>())
+                        {
+                            <option value="@patient.Id" data-name="@patient.FullName" data-national-id="@patient.NationalId" data-date-of-birth="@patient.DateOfBirth.ToString("yyyy-MM-dd")" data-allergies="@patient.Allergies">@patient.FullName — @patient.NationalId</option>
+                        }
+                    </select>
+                    <input type="hidden" id="nationalId" name="nationalId" required />
+                </div>
+                <div class="col-12">
+                    <section id="patientVerificationCard" class="patient-verification-card" hidden aria-live="polite" aria-label="Selected patient verification">
+                        <div class="d-flex align-items-center gap-2 mb-3">
+                            <i class="bi bi-patch-check-fill" aria-hidden="true"></i>
+                            <h2 class="h6 mb-0">Verify Patient</h2>
+                        </div>
+                        <dl class="row mb-0">
+                            <dt class="col-sm-4">Full Name</dt><dd class="col-sm-8" id="verifyPatientName"></dd>
+                            <dt class="col-sm-4">National ID</dt><dd class="col-sm-8" id="verifyPatientNationalId"></dd>
+                            <dt class="col-sm-4">Date of Birth</dt><dd class="col-sm-8" id="verifyPatientDob"></dd>
+                            <dt class="col-sm-4">Allergies</dt><dd class="col-sm-8" id="verifyPatientAllergies"></dd>
+                        </dl>
+                    </section>
+                </div>
+                <div class="col-12">
+                    <label for="description" class="form-label">Description</label>
+                    <textarea id="description" name="description" class="form-control" rows="3"></textarea>
+                </div>
+                <div class="col-12">
+                    <label for="file" class="form-label">File</label>
+                    <input type="file" id="file" name="file" class="form-control" required />
+                </div>
+                <div class="col-12 text-end">
+                    <button type="submit" class="btn btn-primary" id="uploadRecordButton" disabled>Upload</button>
+                </div>
+            </form>
+        </div>
+
+@section Scripts {
+    <script>
+        (() => {
+            const lookup = document.getElementById('patientLookupInput');
+            const select = document.getElementById('patientSelect');
+            const nationalId = document.getElementById('nationalId');
+            const verificationCard = document.getElementById('patientVerificationCard');
+            const uploadButton = document.getElementById('uploadRecordButton');
+            const options = [...select.options].filter(option => option.value);
+
+            function showPatient(option) {
+                const selected = option && option.value;
+                verificationCard.hidden = !selected;
+                uploadButton.disabled = !selected;
+                nationalId.value = selected ? option.dataset.nationalId : '';
+                if (!selected) return;
+
+                document.getElementById('verifyPatientName').textContent = option.dataset.name;
+                document.getElementById('verifyPatientNationalId').textContent = option.dataset.nationalId;
+                document.getElementById('verifyPatientDob').textContent = new Date(option.dataset.dateOfBirth + 'T00:00:00').toLocaleDateString();
+                document.getElementById('verifyPatientAllergies').textContent = option.dataset.allergies || 'None recorded';
+            }
+
+            lookup.addEventListener('input', () => {
+                const term = lookup.value.trim().toLocaleLowerCase();
+                const matches = options.filter(option =>
+                    option.dataset.nationalId.toLocaleLowerCase().includes(term) ||
+                    option.dataset.name.toLocaleLowerCase().includes(term));
+                for (const option of options) option.hidden = term.length > 0 && !matches.includes(option);
+                if (matches.length === 1) {
+                    select.value = matches[0].value;
+                    showPatient(matches[0]);
+                } else if (!matches.some(option => option.value === select.value)) {
+                    select.value = '';
+                    showPatient(null);
+                }
+            });
+
+            select.addEventListener('change', () => showPatient(select.selectedOptions[0]));
+            showPatient(null);
+        })();
+    </script>
+}
+    </div>
+    </div>
+    </div>
+</div>

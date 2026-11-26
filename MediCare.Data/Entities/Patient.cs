@@ -10,7 +10,7 @@ namespace MediCare.Data.Entities
         [Key]
         public int Id { get; set; }
         [Required]
-        public string UserId { get; set; } = null!; // FK to IdentityUser
+        public string UserId { get; set; } = null!; // FK to ApplicationUser
         [Required]
         [MaxLength(100)]
         public string FirstName { get; set; } = null!;

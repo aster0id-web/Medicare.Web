@@ -1,86 +1,140 @@
 @page
 @model RegisterModel
 @{
-    ViewData["Title"] = "Register";
+    ViewData["Title"] = "Register New Account";
 }
 
-<h1>@ViewData["Title"]</h1>
+<div class="container auth-page-container d-flex justify-content-center py-5">
+    <div class="auth-card auth-card-register card">
+        <div class="card-body p-4 p-sm-5">
+            <header class="auth-card-header text-center mb-4">
+                <div class="auth-brand-icon mx-auto mb-3"><i class="bi bi-heart-pulse-fill" aria-hidden="true"></i></div>
+                <h1 class="h3 fw-bold mb-2">Create your account</h1>
+                <p class="text-secondary mb-0">A few details to get started with MediCare</p>
+            </header>
+                <form id="registerForm" asp-route-returnUrl="@Model.ReturnUrl" method="post">
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3" role="alert"></div>
 
-<div class="row">
-    <div class="col-md-4">
-        <form id="registerForm" asp-route-returnUrl="@Model.ReturnUrl" method="post">
-            <h2>Create a new account.</h2>
-            <hr />
-            <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
-            <div class="form-floating mb-3">
-                <input asp-for="Input.FirstName" class="form-control" aria-required="true" placeholder="First name" />
-                <label asp-for="Input.FirstName">First name</label>
-                <span asp-validation-for="Input.FirstName" class="text-danger"></span>
-            </div>
-            <div class="form-floating mb-3">
-                <input asp-for="Input.LastName" class="form-control" aria-required="true" placeholder="Last name" />
-                <label asp-for="Input.LastName">Last name</label>
-                <span asp-validation-for="Input.LastName" class="text-danger"></span>
-            </div>
-            <div class="form-floating mb-3">
-                <input asp-for="Input.Email" class="form-control" autocomplete="username" aria-required="true" placeholder="name@example.com" />
-                <label asp-for="Input.Email">Email</label>
-                <span asp-validation-for="Input.Email" class="text-danger"></span>
-            </div>
-            <div class="form-floating mb-3">
-                <input asp-for="Input.Password" class="form-control" autocomplete="new-password" aria-required="true" placeholder="password" />
-                <label asp-for="Input.Password">Password</label>
-                <span asp-validation-for="Input.Password" class="text-danger"></span>
-            </div>
-            <div class="form-floating mb-3">
-                <input asp-for="Input.ConfirmPassword" class="form-control" autocomplete="new-password" aria-required="true" placeholder="password" />
-                <label asp-for="Input.ConfirmPassword">Confirm Password</label>
-                <span asp-validation-for="Input.ConfirmPassword" class="text-danger"></span>
-            </div>
-            <div class="form-floating mb-3">
-                <select asp-for="Input.Role" class="form-select" aria-required="true">
-                    <option value="">Select a role</option>
-                    <option value="Patient">Patient</option>
-                    <option value="Doctor">Doctor</option>
-                </select>
-                <label asp-for="Input.Role">Role</label>
-                <span asp-validation-for="Input.Role" class="text-danger"></span>
-            </div>
-            <button id="registerSubmit" type="submit" class="w-100 btn btn-lg btn-primary">Register</button>
-        </form>
-    </div>
-    <div class="col-md-6 col-md-offset-2">
-        <section>
-            <h3>Use another service to register.</h3>
-            <hr />
-            @{
-                if ((Model.ExternalLogins?.Count ?? 0) == 0)
-                {
-                    <div>
-                        <p>
-                            There are no external authentication services configured. See this <a href="https://go.microsoft.com/fwlink/?LinkID=532715">article
-                            about setting up this ASP.NET application to support logging in via external services</a>.
-                        </p>
-                    </div>
-                }
-                else
-                {
-                    <form id="external-account" asp-page="./ExternalLogin" asp-route-returnUrl="@Model.ReturnUrl" method="post" class="form-horizontal">
-                        <div>
-                            <p>
-                                @foreach (var provider in Model.ExternalLogins!)
-                                {
-                                    <button type="submit" class="btn btn-primary" name="provider" value="@provider.Name" title="Log in using your @provider.DisplayName account">@provider.DisplayName</button>
-                                }
-                            </p>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <div class="form-floating mb-3 mb-md-0">
+                                <input asp-for="Input.FirstName" class="form-control" autocomplete="firstname" aria-required="true" placeholder="First Name" />
+                                <label asp-for="Input.FirstName">First Name</label>
+                                <span asp-validation-for="Input.FirstName" class="text-danger"></span>
+                            </div>
                         </div>
-                    </form>
-                }
-            }
-        </section>
+                        <div class="col-md-6">
+                            <div class="form-floating">
+                                <input asp-for="Input.LastName" class="form-control" autocomplete="lastname" aria-required="true" placeholder="Last Name" />
+                                <label asp-for="Input.LastName">Last Name</label>
+                                <span asp-validation-for="Input.LastName" class="text-danger"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <div class="form-floating mb-3 mb-md-0">
+                                <input asp-for="Input.NationalId" class="form-control" autocomplete="off" aria-required="true" placeholder="National ID" />
+                                <label asp-for="Input.NationalId">National ID (14 Digits)</label>
+                                <span asp-validation-for="Input.NationalId" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-floating">
+                                <select asp-for="Input.Role" class="form-select" aria-required="true">
+                                    <option value="">Select Account Type...</option>
+                                    <option value="Patient">Patient</option>
+                                    <option value="Doctor">Doctor</option>
+                                </select>
+                                <label asp-for="Input.Role">Account Type</label>
+                                <span asp-validation-for="Input.Role" class="text-danger"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-floating mb-3" id="doctorSpecializationField" style="display: none;">
+                        <select asp-for="Input.SpecializationId" asp-items="Model.SpecializationOptions" class="form-select">
+                            <option value="">Select a specialization...</option>
+                        </select>
+                        <label asp-for="Input.SpecializationId">Doctor Specialization</label>
+                        <span asp-validation-for="Input.SpecializationId" class="text-danger"></span>
+                    </div>
+
+                    <div id="doctorScheduleFields" style="display: none;">
+                        <div class="form-floating mb-3">
+                            <input asp-for="Input.ConsultationFee" class="form-control" type="number" min="100" max="5000" step="1" />
+                            <label asp-for="Input.ConsultationFee">Consultation Fee (EGP)</label>
+                            <span asp-validation-for="Input.ConsultationFee" class="text-danger"></span>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-md-6"><label asp-for="Input.StartTime" class="form-label">Start Time</label><input asp-for="Input.StartTime" class="form-control" type="time" value="09:00" /></div>
+                            <div class="col-md-6"><label asp-for="Input.EndTime" class="form-label">End Time</label><input asp-for="Input.EndTime" class="form-control" type="time" value="17:00" /></div>
+                        </div>
+                        <fieldset class="mb-3">
+                            <legend class="form-label">Available Days</legend>
+                            <div class="d-flex flex-wrap gap-3">
+                                @foreach (var day in Enum.GetNames<DayOfWeek>())
+                                {
+                                    <label class="form-check"><input class="form-check-input" type="checkbox" name="Input.AvailableDays" value="@day" checked="@(new[] { "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday" }.Contains(day))" /> <span class="form-check-label">@day</span></label>
+                                }
+                            </div>
+                            <span asp-validation-for="Input.AvailableDays" class="text-danger"></span>
+                        </fieldset>
+                    </div>
+
+                    <div class="form-floating mb-3">
+                        <input asp-for="Input.Email" class="form-control" autocomplete="username" aria-required="true" placeholder="name@example.com" />
+                        <label asp-for="Input.Email">Email Address</label>
+                        <span asp-validation-for="Input.Email" class="text-danger"></span>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <div class="form-floating mb-3 mb-md-0">
+                                <input asp-for="Input.Password" class="form-control" autocomplete="new-password" aria-required="true" placeholder="Password" />
+                                <label asp-for="Input.Password">Password</label>
+                                <span asp-validation-for="Input.Password" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-floating mb-3 mb-md-0">
+                                <input asp-for="Input.ConfirmPassword" class="form-control" autocomplete="new-password" aria-required="true" placeholder="Confirm Password" />
+                                <label asp-for="Input.ConfirmPassword">Confirm Password</label>
+                                <span asp-validation-for="Input.ConfirmPassword" class="text-danger"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 mb-0">
+                        <button id="registerSubmit" type="submit" class="btn btn-primary btn-lg w-100 auth-submit-button">Create Account</button>
+                    </div>
+                </form>
+            <div class="auth-card-footer text-center mt-4 pt-3 border-top">
+                <span class="text-secondary">Already have an account?</span>
+                <a asp-page="./Login" asp-route-returnUrl="@Model.ReturnUrl">Sign in</a>
+            </div>
+        </div>
     </div>
 </div>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script>
+        const roleSelect = document.getElementById('Input_Role');
+        const specializationField = document.getElementById('doctorSpecializationField');
+        const specializationSelect = document.getElementById('Input_SpecializationId');
+        const scheduleFields = document.getElementById('doctorScheduleFields');
+
+        function toggleSpecialization() {
+            const isDoctor = roleSelect.value === 'Doctor';
+            specializationField.style.display = isDoctor ? '' : 'none';
+            specializationSelect.disabled = !isDoctor;
+            scheduleFields.style.display = isDoctor ? '' : 'none';
+            scheduleFields.querySelectorAll('input').forEach(input => input.disabled = !isDoctor);
+        }
+
+        roleSelect.addEventListener('change', toggleSpecialization);
+        toggleSpecialization();
+    </script>
 }

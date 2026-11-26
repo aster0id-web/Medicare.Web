@@ -2,14 +2,14 @@
     ViewData["Title"] = "Book Appointment";
 }
 
-<div class="container mt-5">
+<div class="container px-3 px-md-4 mt-4 mt-md-5">
     <div class="row justify-content-center">
-        <div class="col-md-6">
+        <div class="col-12 col-md-10 col-lg-8 col-xl-7">
             <h2 class="mb-4 text-primary">Book Your Appointment</h2>
 
-            <div class="card shadow-sm p-4">
-
-                <!-- NEW: ERROR MESSAGE ALERT -->
+            <div class="card booking-card p-3 p-sm-4 p-md-5">
+                @* Validation & error messages *@
+                <div asp-validation-summary="All" class="text-danger mb-3"></div>
                 @if (TempData["ErrorMessage"] != null)
                 {
                     <div class="alert alert-danger fw-bold" role="alert">
@@ -18,23 +18,230 @@
                 }
 
                 <form asp-controller="Appointment" asp-action="Book" method="post">
-                    <!-- Hidden field keeps track of the Doctor -->
-                    <input type="hidden" name="doctorId" value="@ViewBag.DoctorId" />
+                    @Html.AntiForgeryToken()
 
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">Select Date and Time</label>
-                        <input type="datetime-local" name="appointmentDateTime" class="form-control" required />
+                    <section class="booking-step mb-3" aria-labelledby="bookingStepOne">
+                        <h3 id="bookingStepOne" class="booking-step-heading"><span class="booking-step-number">1</span> Department &amp; Specialist</h3>
+                        <div class="mb-3">
+                            <label for="specializationSelect" class="form-label fw-bold">Department</label>
+                            <select id="specializationSelect" class="form-select" required>
+                                <option value="" disabled selected="@(ViewBag.SpecializationId == null)">-- Choose Specialization --</option>
+                                @foreach (var spec in ViewBag.Specializations as IEnumerable<dynamic>)
+                                {
+                                    <option value="@spec.Id" selected="@(ViewBag.SpecializationId != null && (int)ViewBag.SpecializationId == (int)spec.Id)">@spec.Name</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="mb-0">
+                            <label for="doctorSelect" class="form-label fw-bold">Specialist</label>
+                            <select id="doctorSelect" class="form-select" disabled required>
+                                <option value="" selected disabled>-- Choose Doctor --</option>
+                            </select>
+                            <input type="hidden" id="doctorId" name="doctorId" />
+                        </div>
+                    </section>
+
+                    <section class="booking-step mb-3" aria-labelledby="bookingStepTwo">
+                        <h3 id="bookingStepTwo" class="booking-step-heading"><span class="booking-step-number">2</span> Date &amp; Time Slot</h3>
+                        <div class="mb-3">
+                            <label for="dateInput" class="form-label fw-bold">Date</label>
+                            <input type="date" id="dateInput" class="form-control" min="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+                        </div>
+                        <div class="mb-0">
+                            <label class="form-label fw-bold">Available Time Slots</label>
+                            <div id="slotsContainer" class="d-flex flex-wrap gap-2">
+                                <span class="text-muted">Select a doctor and date to see slots.</span>
+                            </div>
+                            <input type="hidden" id="appointmentDateTime" name="appointmentDateTime" />
+                        </div>
+                    </section>
+
+                    <section class="booking-step mb-4" aria-labelledby="bookingStepThree">
+                        <h3 id="bookingStepThree" class="booking-step-heading"><span class="booking-step-number">3</span> Visit &amp; Payment Details</h3>
+                        <fieldset class="mb-3">
+                            <legend class="form-label fw-bold">Consultation mode</legend>
+                            <div class="d-flex flex-wrap gap-2">
+                                <div class="consultation-choice">
+                                    <input class="btn-check" type="radio" name="consultationModeChoice" id="inPersonMode" value="InPerson" checked />
+                                    <label class="btn btn-outline-primary" for="inPersonMode"><i class="bi bi-hospital me-2" aria-hidden="true"></i>In-Person</label>
+                                </div>
+                                <div class="consultation-choice">
+                                    <input class="btn-check" type="radio" name="consultationModeChoice" id="videoMode" value="Video" />
+                                    <label class="btn btn-outline-primary" for="videoMode"><i class="bi bi-camera-video me-2" aria-hidden="true"></i>Video Consultation</label>
+                                </div>
+                            </div>
+                        </fieldset>
+                        <fieldset class="mb-3">
+                            <legend class="form-label fw-bold">Payment method</legend>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <input class="btn-check" type="radio" name="paymentMethod" id="offlinePayment" value="Offline" checked />
+                                    <label class="payment-choice-card" for="offlinePayment">
+                                        <span class="payment-choice-icon"><i class="bi bi-building" aria-hidden="true"></i></span>
+                                        <span><strong>Offline</strong><small>Pay at Clinic</small></span>
+                                        <i class="bi bi-check-circle-fill payment-choice-check" aria-hidden="true"></i>
+                                    </label>
+                                </div>
+                                <div class="col-md-6">
+                                    <input class="btn-check" type="radio" name="paymentMethod" id="onlinePayment" value="Online" />
+                                    <label class="payment-choice-card" for="onlinePayment">
+                                        <span class="payment-choice-icon"><i class="bi bi-credit-card-2-front-fill" aria-hidden="true"></i></span>
+                                        <span><strong>Online Payment</strong><small>Demo payment</small></span>
+                                        <i class="bi bi-check-circle-fill payment-choice-check" aria-hidden="true"></i>
+                                    </label>
+                                </div>
+                            </div>
+                        </fieldset>
+                        <div id="demoPaymentSummary" class="demo-payment-summary mb-3" hidden>
+                            <div class="d-flex align-items-center gap-2 mb-3">
+                                <i class="bi bi-shield-check" aria-hidden="true"></i>
+                                <strong>Simulated payment summary</strong>
+                                <span class="badge text-bg-secondary ms-auto">Demo only</span>
+                            </div>
+                            <div class="row g-3">
+                                <div class="col-sm-6">
+                                    <label class="form-label" for="demoCardholder">Cardholder name</label>
+                                    <input id="demoCardholder" class="form-control" type="text" autocomplete="off" placeholder="Demo cardholder" />
+                                </div>
+                                <div class="col-sm-6">
+                                    <label class="form-label" for="demoLastFour">Last 4 digits</label>
+                                    <input id="demoLastFour" class="form-control" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" />
+                                </div>
+                                <div class="col-12 d-flex justify-content-between align-items-center border-top pt-3">
+                                    <span class="text-secondary">Consultation fee</span>
+                                    <strong id="consultationFeeSummary">Select a doctor</strong>
+                                </div>
+                            </div>
+                            <p class="small text-secondary mt-2 mb-0">No payment is processed and no card details are submitted or stored.</p>
+                        </div>
+                        <div class="mb-0">
+                            <label for="notes" class="form-label fw-bold">Reason for Visit / Notes</label>
+                            <textarea id="notes" name="notes" class="form-control" rows="3" placeholder="E.g., Routine checkup, back pain..."></textarea>
+                        </div>
+                    </section>
+
+                    <div class="mb-0">
+                        <button type="submit" class="btn btn-primary w-100 mb-2">Confirm Booking</button>
+                        <a asp-controller="Dashboard" asp-action="Patient" class="btn btn-outline-secondary w-100">Cancel</a>
                     </div>
-
-                    <div class="mb-4">
-                        <label class="form-label fw-bold">Reason for Visit / Notes</label>
-                        <textarea name="notes" class="form-control" rows="3" placeholder="E.g., Routine checkup, back pain..."></textarea>
-                    </div>
-
-                    <button type="submit" class="btn btn-primary w-100 mb-2">Confirm Booking</button>
-                    <a asp-controller="Dashboard" asp-action="Patient" class="btn btn-outline-secondary w-100">Cancel</a>
                 </form>
             </div>
         </div>
     </div>
 </div>
+
+@section Scripts {
+    <script>
+        const getDoctorsUrl = '@Url.Action("GetDoctorsBySpecialization", "Appointment")';
+        const getSlotsUrl = '@Url.Action("GetAvailableSlots", "Appointment")';
+
+        const specializationSelect = document.getElementById('specializationSelect');
+        const doctorSelect = document.getElementById('doctorSelect');
+        const doctorIdInput = document.getElementById('doctorId');
+        const dateInput = document.getElementById('dateInput');
+        const slotsContainer = document.getElementById('slotsContainer');
+        const appointmentDateTimeInput = document.getElementById('appointmentDateTime');
+        const demoPaymentSummary = document.getElementById('demoPaymentSummary');
+        const consultationFeeSummary = document.getElementById('consultationFeeSummary');
+        const paymentMethodInputs = document.querySelectorAll('input[name="paymentMethod"]');
+        const preselectedSpecializationId = '@(ViewBag.SpecializationId ?? string.Empty)';
+
+        function updatePaymentSummary() {
+            demoPaymentSummary.hidden = document.getElementById('onlinePayment').checked === false;
+            const selectedDoctor = doctorSelect.options[doctorSelect.selectedIndex];
+            const fee = selectedDoctor?.dataset.consultationFee;
+            consultationFeeSummary.textContent = fee
+                ? `${new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(Number(fee))} EGP`
+                : 'Select a doctor';
+        }
+
+        paymentMethodInputs.forEach(input => input.addEventListener('change', updatePaymentSummary));
+
+        // Load doctors when a specialization is chosen
+        specializationSelect.addEventListener('change', async () => {
+            const specId = specializationSelect.value;
+            doctorSelect.innerHTML = '<option value="" selected disabled>Loading doctors…</option>';
+            doctorSelect.disabled = true;
+            doctorIdInput.value = '';
+            slotsContainer.innerHTML = '<span class="text-muted">Select a doctor and date to see slots.</span>';
+            appointmentDateTimeInput.value = '';
+
+            try {
+                const response = await fetch(`${getDoctorsUrl}?specializationId=${specId}`);
+                const doctors = await response.json();
+                doctorSelect.innerHTML = '<option value="" selected disabled>-- Choose Doctor --</option>';
+                doctors.forEach(d => {
+                    const opt = document.createElement('option');
+                    opt.value = d.id;
+                    opt.textContent = `${d.feeDisplay}`;
+                    opt.dataset.consultationFee = d.consultationFee;
+                    doctorSelect.appendChild(opt);
+                });
+
+                doctorSelect.disabled = false;
+            } catch (e) {
+                console.error('Failed to load doctors', e);
+                doctorSelect.innerHTML = '<option value="" selected disabled>Error loading doctors</option>';
+            }
+        });
+
+        if (preselectedSpecializationId) {
+            specializationSelect.value = preselectedSpecializationId;
+            specializationSelect.dispatchEvent(new Event('change'));
+        }
+
+        // When doctor or date changes, load available slots
+        function loadSlots() {
+            const doctorId = doctorSelect.value;
+            const date = dateInput.value;
+            if (!doctorId || !date) {
+                slotsContainer.innerHTML = '<span class="text-muted">Select a doctor and date to see slots.</span>';
+                appointmentDateTimeInput.value = '';
+                return;
+            }
+            slotsContainer.innerHTML = '<span class="text-muted">Loading slots…</span>';
+            appointmentDateTimeInput.value = '';
+
+            fetch(`${getSlotsUrl}?doctorId=${doctorId}&date=${date}`)
+                .then(r => r.json())
+                .then(result => {
+                    slotsContainer.innerHTML = '';
+                    if (result.slots.length === 0) {
+                        const message = document.createElement('div');
+                        message.className = 'alert alert-info';
+                        message.setAttribute('role', 'alert');
+                        message.textContent = result.message || 'No available slots for this day.';
+                        slotsContainer.appendChild(message);
+                        return;
+                    }
+                    result.slots.forEach(t => {
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = 'btn btn-outline-primary rounded-pill py-2 px-3';
+                        btn.textContent = t;
+                        btn.dataset.time = t;
+                        btn.addEventListener('click', () => {
+                            // Highlight selected
+                            document.querySelectorAll('#slotsContainer button').forEach(b => b.classList.remove('active'));
+                            btn.classList.add('active', 'btn-primary');
+                            // Set hidden datetime in ISO format
+                            appointmentDateTimeInput.value = `${date}T${t}`;
+                        });
+                        slotsContainer.appendChild(btn);
+                    });
+                })
+                .catch(err => {
+                    console.error('Error loading slots', err);
+                    slotsContainer.innerHTML = '<div class="alert alert-danger" role="alert">Failed to load slots.</div>';
+                });
+        }
+
+        doctorSelect.addEventListener('change', () => {
+            doctorIdInput.value = doctorSelect.value; // sync hidden field
+            loadSlots();
+            updatePaymentSummary();
+        });
+        dateInput.addEventListener('change', loadSlots);
+        updatePaymentSummary();
+    </script>
+}

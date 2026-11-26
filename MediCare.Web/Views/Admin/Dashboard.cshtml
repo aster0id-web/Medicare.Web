@@ -1,61 +1,275 @@
-﻿@model IEnumerable<MediCare.Data.Entities.Appointment>
+﻿@model MediCare.Services.AdminDashboardData
 
 @{
     ViewData["Title"] = "Master Admin";
+    var departmentLabels = Model.AppointmentsByDepartment.Select(item => item.DepartmentName).ToArray();
+    var departmentCounts = Model.AppointmentsByDepartment.Select(item => item.AppointmentCount).ToArray();
+    var statusCounts = new[]
+    {
+        Model.AppointmentStatusCounts.Scheduled,
+        Model.AppointmentStatusCounts.Completed,
+        Model.AppointmentStatusCounts.Cancelled
+    };
+    var specializations = Model.Appointments
+        .Select(appointment => appointment.Doctor?.Specialization?.Name)
+        .Where(name => !string.IsNullOrWhiteSpace(name))
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .OrderBy(name => name)
+        .ToList();
 }
 
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="text-danger display-4 fw-bold">Master Admin Control Panel</h1>
+<div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
+    <h1 class="display-5 fw-bold">Master Admin Control Panel</h1>
 </div>
 
 <div class="row g-4 mb-5">
-    <div class="col-md-4">
-        <div class="card text-bg-primary h-100 shadow-sm">
-            <div class="card-body">
-                <h5 class="card-title">Doctors</h5>
-                <p class="card-text display-5">@ViewBag.TotalDoctors</p>
-            </div>
-        </div>
+    <div class="col-12 col-md-4">
+        <div class="card stat-tile stat-tile-primary h-100"><div class="card-body"><h5 class="card-title">Total Completed Revenue</h5><p class="card-text h2 fw-bold">@Model.CompletedRevenue.ToString("N0") EGP</p></div></div>
     </div>
-    <div class="col-md-4">
-        <div class="card text-bg-success h-100 shadow-sm">
-            <div class="card-body">
-                <h5 class="card-title">Patients</h5>
-                <p class="card-text display-5">@ViewBag.TotalPatients</p>
-            </div>
-        </div>
+    <div class="col-12 col-md-4">
+        <div class="card stat-tile stat-tile-success h-100"><div class="card-body"><h5 class="card-title">Hospital Net Profit</h5><p class="small mb-2">30% Clinic Share</p><p class="card-text h2 fw-bold">@Model.ClinicShare.ToString("N0") EGP</p></div></div>
     </div>
-    <div class="col-md-4">
-        <div class="card text-bg-info h-100 shadow-sm">
-            <div class="card-body">
-                <h5 class="card-title">Appointments</h5>
-                <p class="card-text display-5">@ViewBag.TotalAppointments</p>
-            </div>
-        </div>
+    <div class="col-12 col-md-4">
+        <div class="card stat-tile stat-tile-info h-100"><div class="card-body"><h5 class="card-title">Expected Upcoming Revenue</h5><p class="card-text h2 fw-bold">@Model.ExpectedUpcomingRevenue.ToString("N0") EGP</p></div></div>
     </div>
 </div>
 
-<h2 class="mb-3">All Appointments</h2>
+<div class="row g-4 mb-5">
+    <div class="col-12 col-sm-6 col-lg-4">
+        <div class="card stat-tile stat-tile-primary h-100"><div class="card-body"><h5 class="card-title">Doctors</h5><p class="card-text display-5">@Model.TotalDoctors</p></div></div>
+    </div>
+    <div class="col-12 col-sm-6 col-lg-4">
+        <div class="card stat-tile stat-tile-success h-100"><div class="card-body"><h5 class="card-title">Patients</h5><p class="card-text display-5">@Model.TotalPatients</p></div></div>
+    </div>
+    <div class="col-12 col-sm-6 col-lg-4">
+        <div class="card stat-tile stat-tile-info h-100"><div class="card-body"><h5 class="card-title">Appointments</h5><p class="card-text display-5">@Model.TotalAppointments</p></div></div>
+    </div>
+</div>
+
+<div class="row g-4 mb-5">
+    <div class="col-12 col-lg-7">
+        <section class="card h-100">
+            <div class="card-header border-0 pt-4 px-4"><h2 class="h5 mb-0">Appointments by Department</h2></div>
+            <div class="card-body"><div class="admin-chart-container"><canvas id="departmentAppointmentsChart" aria-label="Appointments by department bar chart" role="img"></canvas></div></div>
+        </section>
+    </div>
+    <div class="col-12 col-lg-5">
+        <section class="card h-100">
+            <div class="card-header border-0 pt-4 px-4"><h2 class="h5 mb-0">Appointment Status Breakdown</h2></div>
+            <div class="card-body"><div class="admin-chart-container"><canvas id="appointmentStatusChart" aria-label="Appointment status doughnut chart" role="img"></canvas></div></div>
+        </section>
+    </div>
+</div>
+
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-3">
+    <div><h2 class="h4 mb-1">All Appointments</h2><p class="text-secondary mb-0">Search, filter, or export appointment records.</p></div>
+    <a asp-action="ExportAppointmentsCsv" class="btn btn-outline-primary text-nowrap"><i class="bi bi-download me-2" aria-hidden="true"></i>Export CSV</a>
+</div>
+
+<div class="appointment-toolbar mb-3">
+    <div class="flex-grow-1">
+        <label class="visually-hidden" for="adminAppointmentSearch">Search appointments</label>
+        <div class="input-group"><span class="input-group-text"><i class="bi bi-search" aria-hidden="true"></i></span><input id="adminAppointmentSearch" class="form-control" type="search" placeholder="Search by patient, doctor, or notes..." autocomplete="off" /></div>
+    </div>
+    <div class="appointment-filter-pills" role="group" aria-label="Filter appointments by status">
+        <button type="button" class="btn btn-sm active" data-status-filter="all" aria-pressed="true">All</button>
+        <button type="button" class="btn btn-sm" data-status-filter="Scheduled" aria-pressed="false">Scheduled</button>
+        <button type="button" class="btn btn-sm" data-status-filter="Completed" aria-pressed="false">Completed</button>
+        <button type="button" class="btn btn-sm" data-status-filter="Cancelled" aria-pressed="false">Cancelled</button>
+    </div>
+    <div class="appointment-date-filters">
+        <div>
+            <label class="form-label small mb-1" for="adminSpecializationFilter">Specialization</label>
+            <select id="adminSpecializationFilter" class="form-select form-select-sm">
+                <option value="all">All Departments</option>
+                @foreach (var specialization in specializations)
+                {
+                    <option value="@specialization">@specialization</option>
+                }
+            </select>
+        </div>
+        <div>
+            <label class="form-label small mb-1" for="filterFromDate">From Date</label>
+            <input type="date" id="filterFromDate" class="form-control form-control-sm" />
+        </div>
+        <div>
+            <label class="form-label small mb-1" for="filterToDate">To Date</label>
+            <input type="date" id="filterToDate" class="form-control form-control-sm" />
+        </div>
+        <button type="button" id="resetAppointmentFilters" class="btn btn-sm btn-outline-secondary align-self-end">Reset Filters</button>
+    </div>
+</div>
+
 <div class="table-responsive">
-    <table class="table table-striped">
-        <thead>
-            <tr>
-                <th>Date</th>
-                <th>Doctor Name</th>
-                <th>Patient Name</th>
-                <th>Notes</th>
-            </tr>
-        </thead>
+    <table class="table table-striped align-middle" id="adminAppointmentsTable">
+        <thead><tr><th>Date</th><th>Doctor Name</th><th>Patient Name</th><th>Notes</th><th>Status</th><th>Payment</th><th>Actions</th></tr></thead>
         <tbody>
-            @foreach (var appointment in Model)
+            @foreach (var appointment in Model.Appointments)
             {
-                <tr>
-                    <td>@appointment.AppointmentDateTime</td>
-                    <td>@appointment.Doctor?.FirstName @appointment.Doctor?.LastName</td>
-                    <td>@appointment.Patient?.FirstName @appointment.Patient?.LastName</td>
-                    <td>@appointment.Notes</td>
+                var patientName = $"{appointment.Patient?.FirstName} {appointment.Patient?.LastName}".Trim();
+                var doctorName = $"{appointment.Doctor?.FirstName} {appointment.Doctor?.LastName}".Trim();
+                <tr data-status="@appointment.Status" data-date="@appointment.AppointmentDateTime.ToString("yyyy-MM-dd")" data-specialization="@appointment.Doctor?.Specialization?.Name" data-search="@($"{patientName} {doctorName} {appointment.Notes}".ToLowerInvariant())">
+                    <td>@appointment.AppointmentDateTime.ToString("yyyy-MM-dd HH:mm")</td><td>@doctorName</td><td>@patientName</td><td>@appointment.Notes</td>
+                    <td><span class="status-pill status-@appointment.Status.ToString().ToLowerInvariant()">@appointment.Status</span></td>
+                    <td><span class="badge payment-status-badge">@appointment.PaymentStatus</span><small class="d-block text-secondary">@appointment.PaymentMethod</small></td>
+                    <td class="text-nowrap">
+                        <div class="d-flex flex-wrap gap-1">
+                        <a asp-action="EditAppointment" asp-route-id="@appointment.Id" class="btn btn-sm btn-outline-primary">Edit</a>
+                        @if (appointment.Status == MediCare.Data.Entities.AppointmentStatus.Scheduled)
+                        {
+                            <form asp-action="UpdateAppointmentStatus" method="post" class="d-inline" onsubmit="return confirm('Mark this appointment as completed?');">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@appointment.Id" />
+                                <input type="hidden" name="status" value="Completed" />
+                                <button type="submit" class="btn btn-sm btn-success">Complete</button>
+                            </form>
+                            <form asp-action="UpdateAppointmentStatus" method="post" class="d-inline" onsubmit="return confirm('Cancel this appointment?');">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@appointment.Id" />
+                                <input type="hidden" name="status" value="Cancelled" />
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Cancel</button>
+                            </form>
+                        }
+                        <form asp-action="DeleteAppointment" asp-route-id="@appointment.Id" method="post" class="d-inline" onsubmit="return confirm('Permanently delete this appointment?');">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                        </form>
+                        </div>
+                    </td>
                 </tr>
             }
+            <tr class="no-matching-appointments d-none"><td colspan="7" class="text-center text-secondary py-4">No matching appointments found.</td></tr>
         </tbody>
     </table>
 </div>
+<div id="adminAppointmentsPager" class="table-pager" aria-label="Appointments table pagination">
+    <span data-pager-showing>Showing 0–0 of 0</span>
+    <div class="table-pager-controls">
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-pager-previous>Previous</button>
+        <span class="table-pager-page" data-pager-page>Page 1 of 1</span>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-pager-next>Next</button>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <script>
+        (() => {
+            const departmentLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(departmentLabels));
+            const departmentCounts = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(departmentCounts));
+            const statusCounts = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(statusCounts));
+            const departmentCanvas = document.getElementById('departmentAppointmentsChart');
+            const statusCanvas = document.getElementById('appointmentStatusChart');
+            let departmentChart;
+            let statusChart;
+
+            function themeColors() {
+                const dark = document.documentElement.getAttribute('data-bs-theme') === 'dark';
+                return {
+                    text: dark ? '#e2e8f0' : '#17324a',
+                    muted: dark ? '#a6b3c3' : '#647789',
+                    grid: dark ? '#334155' : '#dce6ee',
+                    navy: dark ? '#70b8d5' : '#0b3b60',
+                    teal: dark ? '#2dd4bf' : '#0d9488',
+                    rose: dark ? '#fb7185' : '#dc3545'
+                };
+            }
+
+            function renderCharts() {
+                const colors = themeColors();
+                if (!departmentChart) {
+                    departmentChart = new Chart(departmentCanvas, {
+                        type: 'bar',
+                        data: { labels: departmentLabels, datasets: [{ label: 'Appointments', data: departmentCounts, backgroundColor: colors.teal, borderColor: colors.navy, borderWidth: 1, borderRadius: 8 }] },
+                        options: {
+                            responsive: true, maintainAspectRatio: false,
+                            plugins: { legend: { display: false } },
+                            scales: {
+                                x: { ticks: { color: colors.muted }, grid: { color: colors.grid } },
+                                y: { beginAtZero: true, ticks: { precision: 0, color: colors.muted }, grid: { color: colors.grid } }
+                            }
+                        }
+                    });
+                    statusChart = new Chart(statusCanvas, {
+                        type: 'doughnut',
+                        data: { labels: ['Scheduled', 'Completed', 'Cancelled'], datasets: [{ data: statusCounts, backgroundColor: [colors.navy, colors.teal, colors.rose], borderColor: colors.grid, borderWidth: 2, hoverOffset: 6 }] },
+                        options: { responsive: true, maintainAspectRatio: false, cutout: '68%', plugins: { legend: { labels: { color: colors.text } } } }
+                    });
+                    return;
+                }
+
+                departmentChart.data.datasets[0].backgroundColor = colors.teal;
+                departmentChart.data.datasets[0].borderColor = colors.navy;
+                departmentChart.options.scales.x.ticks.color = colors.muted;
+                departmentChart.options.scales.x.grid.color = colors.grid;
+                departmentChart.options.scales.y.ticks.color = colors.muted;
+                departmentChart.options.scales.y.grid.color = colors.grid;
+                statusChart.data.datasets[0].backgroundColor = [colors.navy, colors.teal, colors.rose];
+                statusChart.data.datasets[0].borderColor = colors.grid;
+                for (const chart of [departmentChart, statusChart]) {
+                    chart.options.plugins.legend.labels.color = colors.text;
+                    chart.update('none');
+                }
+            }
+
+            renderCharts();
+            document.getElementById('themeToggle')?.addEventListener('click', () => setTimeout(renderCharts, 0));
+        })();
+
+        (() => {
+            const search = document.getElementById('adminAppointmentSearch');
+            const table = document.getElementById('adminAppointmentsTable');
+            if (!search || !table) return;
+            const rows = [...table.querySelectorAll('tbody tr[data-status]')];
+            const emptyRow = table.querySelector('.no-matching-appointments');
+            const fromDate = document.getElementById('filterFromDate');
+            const toDate = document.getElementById('filterToDate');
+            const specializationFilter = document.getElementById('adminSpecializationFilter');
+            const pager = window.MediCareTablePager.create(table, document.getElementById('adminAppointmentsPager'));
+            let selectedStatus = 'all';
+
+            function applyFilters() {
+                const term = search.value.trim().toLocaleLowerCase();
+                const startDate = fromDate.value;
+                const endDate = toDate.value;
+                const matchingRows = rows.filter(row =>
+                    (selectedStatus === 'all' || row.dataset.status === selectedStatus) &&
+                    (row.dataset.search || '').includes(term) &&
+                    (specializationFilter.value === 'all' || row.dataset.specialization === specializationFilter.value) &&
+                    (!startDate || row.dataset.date >= startDate) &&
+                    (!endDate || row.dataset.date <= endDate));
+                pager.update(matchingRows);
+                emptyRow.classList.toggle('d-none', matchingRows.length > 0);
+            }
+
+            search.addEventListener('input', applyFilters);
+            fromDate.addEventListener('change', applyFilters);
+            toDate.addEventListener('change', applyFilters);
+            specializationFilter.addEventListener('change', applyFilters);
+            document.getElementById('resetAppointmentFilters').addEventListener('click', () => {
+                search.value = '';
+                fromDate.value = '';
+                toDate.value = '';
+                specializationFilter.value = 'all';
+                selectedStatus = 'all';
+                document.querySelectorAll('[data-status-filter]').forEach(item => {
+                    const active = item.dataset.statusFilter === 'all';
+                    item.classList.toggle('active', active);
+                    item.setAttribute('aria-pressed', String(active));
+                });
+                applyFilters();
+            });
+            document.querySelectorAll('[data-status-filter]').forEach(button => {
+                button.addEventListener('click', () => {
+                    selectedStatus = button.dataset.statusFilter;
+                    document.querySelectorAll('[data-status-filter]').forEach(item => {
+                        const active = item === button;
+                        item.classList.toggle('active', active);
+                        item.setAttribute('aria-pressed', String(active));
+                    });
+                    applyFilters();
+                });
+            });
+        })();
+    </script>
+}

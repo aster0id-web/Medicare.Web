@@ -1,6 +1,46 @@
 ﻿@{
-    ViewData["Title"] = "Privacy Policy";
+    ViewData["Title"] = "Privacy & Data Protection";
 }
-<h1>@ViewData["Title"]</h1>
 
-<p>Use this page to detail your site's privacy policy.</p>
+<section class="privacy-page" aria-labelledby="privacyTitle">
+    <header class="privacy-page-header text-center">
+        <span class="privacy-page-icon"><i class="bi bi-shield-lock-fill" aria-hidden="true"></i></span>
+        <p class="privacy-eyebrow">Your care. Your privacy.</p>
+        <h1 id="privacyTitle">Privacy &amp; Patient Data Protection</h1>
+        <p class="privacy-intro">MediCare is designed to help protect the information entrusted to us while supporting your care and clinic visits.</p>
+    </header>
+
+    <div class="privacy-policy-grid">
+        <article class="privacy-policy-card">
+            <span class="privacy-policy-icon"><i class="bi bi-person-vcard-fill" aria-hidden="true"></i></span>
+            <div>
+                <h2>Patient Data &amp; National ID Protection</h2>
+                <p>Account credentials are managed through ASP.NET Core Identity, which protects authentication data. During registration, the clinic verifies the required 14-digit National ID to support accurate patient records and account administration.</p>
+            </div>
+        </article>
+
+        <article class="privacy-policy-card">
+            <span class="privacy-policy-icon"><i class="bi bi-file-earmark-medical-fill" aria-hidden="true"></i></span>
+            <div>
+                <h2>Medical Records Confidentiality</h2>
+                <p>Medical records are stored outside public web directories and protected by role-based access controls. Downloads are limited to the owning patient, doctors assigned to the patient’s care, and authorized administrators.</p>
+            </div>
+        </article>
+
+        <article class="privacy-policy-card">
+            <span class="privacy-policy-icon"><i class="bi bi-bell-fill" aria-hidden="true"></i></span>
+            <div>
+                <h2>Real-Time Notifications &amp; Communications</h2>
+                <p>SignalR real-time alerts keep patients informed about visit-related updates during their active sessions. These communications support clinic coordination and are not intended for unrelated messaging.</p>
+            </div>
+        </article>
+
+        <article class="privacy-policy-card privacy-policy-disclaimer">
+            <span class="privacy-policy-icon"><i class="bi bi-heart-pulse-fill" aria-hidden="true"></i></span>
+            <div>
+                <h2>AI Triage Assistant Disclaimer</h2>
+                <p>The MediCare AI assistant offers general department guidance and booking support only. It does not provide a medical diagnosis, replace a qualified healthcare professional, or serve as emergency care.</p>
+            </div>
+        </article>
+    </div>
+</section>

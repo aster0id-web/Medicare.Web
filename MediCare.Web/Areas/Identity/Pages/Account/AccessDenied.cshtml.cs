@@ -2,6 +2,8 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using MediCare.Data;
+using MediCare.Data.Entities;
 
 namespace MediCare.Web.Areas.Identity.Pages.Account;
 

@@ -1,0 +1,104 @@
+@model MediCare.Services.AppointmentRescheduleData
+
+@{
+	ViewData["Title"] = "Reschedule Appointment";
+}
+
+<div class="container py-4 py-md-5">
+	<div class="row justify-content-center">
+		<div class="col-12 col-lg-8 col-xl-7">
+			<article class="card reschedule-card">
+				<div class="card-body p-4 p-md-5">
+					<header class="mb-4">
+						<span class="reschedule-icon mb-3"><i class="bi bi-calendar2-week-fill" aria-hidden="true"></i></span>
+						<h1 class="h3 fw-bold mb-2">Reschedule appointment</h1>
+						<p class="text-secondary mb-0">Choose a new date and an available 30-minute appointment time.</p>
+					</header>
+
+					<div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+					<section class="reschedule-current mb-4" aria-label="Current appointment details">
+						<h2 class="h6 fw-bold mb-3">Current appointment</h2>
+						<dl class="row mb-0">
+							<dt class="col-sm-4">Doctor</dt><dd class="col-sm-8">Dr. @Model.DoctorName</dd>
+							<dt class="col-sm-4">Department</dt><dd class="col-sm-8">@Model.Specialization</dd>
+							<dt class="col-sm-4">Date &amp; time</dt><dd class="col-sm-8">@Model.AppointmentDateTime.ToString("dddd, MMMM d, yyyy 'at' h:mm tt")</dd>
+							<dt class="col-sm-4">Payment</dt><dd class="col-sm-8">@Model.PaymentStatus <span class="text-secondary">(@Model.PaymentMethod)</span></dd>
+						</dl>
+					</section>
+
+					<form asp-controller="Appointment" asp-action="Reschedule" asp-route-id="@Model.Id" method="post" id="rescheduleForm">
+						@Html.AntiForgeryToken()
+						<input type="hidden" name="id" value="@Model.Id" />
+						<input type="hidden" id="newDateTime" name="newDateTime" />
+						<div class="mb-4">
+							<label for="rescheduleDate" class="form-label fw-semibold">New appointment date</label>
+							<input type="date" id="rescheduleDate" class="form-control" min="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+						</div>
+						<fieldset class="mb-4">
+							<legend class="form-label fw-semibold">Available times</legend>
+							<div id="rescheduleSlots" class="reschedule-slots" aria-live="polite">
+								<span class="text-secondary">Choose a date to view available times.</span>
+							</div>
+						</fieldset>
+						<div class="d-flex flex-column flex-sm-row gap-2">
+							<button id="confirmReschedule" type="submit" class="btn btn-primary flex-grow-1" disabled>Confirm Reschedule</button>
+							<a asp-controller="Dashboard" asp-action="Patient" class="btn btn-outline-secondary">Keep Current Appointment</a>
+						</div>
+					</form>
+				</div>
+			</article>
+		</div>
+	</div>
+</div>
+
+@section Scripts {
+	<script>
+		(() => {
+			const dateInput = document.getElementById('rescheduleDate');
+			const slotsContainer = document.getElementById('rescheduleSlots');
+			const dateTimeInput = document.getElementById('newDateTime');
+			const confirmButton = document.getElementById('confirmReschedule');
+			const slotsUrl = '@Url.Action("GetAvailableSlots", "Appointment")';
+			const doctorId = @Model.DoctorId;
+
+			dateInput.addEventListener('change', async () => {
+				dateTimeInput.value = '';
+				confirmButton.disabled = true;
+				slotsContainer.replaceChildren();
+				if (!dateInput.value) {
+					slotsContainer.textContent = 'Choose a date to view available times.';
+					return;
+				}
+
+				slotsContainer.textContent = 'Loading available times…';
+				try {
+					const response = await fetch(`${slotsUrl}?doctorId=${doctorId}&date=${encodeURIComponent(dateInput.value)}`);
+					if (!response.ok) throw new Error('Unable to load available times.');
+					const result = await response.json();
+					slotsContainer.replaceChildren();
+					if (result.slots.length === 0) {
+						slotsContainer.textContent = result.message || 'No available times for this date. Please choose another day.';
+						return;
+					}
+
+					for (const time of result.slots) {
+						const button = document.createElement('button');
+						button.type = 'button';
+						button.className = 'btn btn-outline-primary rounded-pill';
+						button.textContent = time;
+						button.addEventListener('click', () => {
+							slotsContainer.querySelectorAll('button').forEach(slot => slot.classList.remove('btn-primary', 'active'));
+							button.classList.add('btn-primary', 'active');
+							dateTimeInput.value = `${dateInput.value}T${time}`;
+							confirmButton.disabled = false;
+						});
+						slotsContainer.append(button);
+					}
+				} catch (error) {
+					slotsContainer.textContent = error.message || 'Unable to load available times.';
+				}
+			});
+		})();
+	</script>
+}

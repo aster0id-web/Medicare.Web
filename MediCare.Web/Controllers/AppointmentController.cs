@@ -1,64 +1,242 @@
-﻿using MediCare.Services;
+﻿using MediCare.Data.Entities;
+using MediCare.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using MediCare.Data;
-using MediCare.Data.Entities;
+using Microsoft.AspNetCore.SignalR;
+using MediCare.Web.Hubs;
+using System;
+using System.Threading.Tasks;
 
-namespace MediCare.Web.Controllers;
-
-[Authorize(Roles = "Patient")]
-public class AppointmentController : Controller
+namespace MediCare.Web.Controllers
 {
-    private readonly MediCareDbContext _dbContext;
-    private readonly UserManager<IdentityUser> _userManager;
-
-    public AppointmentController(MediCareDbContext dbContext, UserManager<IdentityUser> userManager)
+    [Authorize]
+    public class AppointmentController : Controller
     {
-        _dbContext = dbContext;
-        _userManager = userManager;
-    }
+        private readonly IAppointmentService _appointmentService;
+        private readonly UserManager<ApplicationUser> _userManager;
+        private readonly IHubContext<NotificationHub> _hubContext;
 
-    [HttpGet]
-    public IActionResult Book(int doctorId)
-    {
-        // Pass the Doctor ID to the form so we know who they are booking with
-        ViewBag.DoctorId = doctorId;
-        return View();
-    }
-
-    [HttpPost]
-    public async Task<IActionResult> Book(int doctorId, DateTime appointmentDateTime, string notes)
-    {
-        // 1. TIME TRAVEL BLOCKER (NEW)
-        if (appointmentDateTime < DateTime.Now)
+        public AppointmentController(IAppointmentService appointmentService,
+                                     UserManager<ApplicationUser> userManager,
+                                     IHubContext<NotificationHub> hubContext)
         {
-            TempData["ErrorMessage"] = "Appointments cannot be booked in the past.";
-            return RedirectToAction("Book", new { doctorId = doctorId });
+            _appointmentService = appointmentService;
+            _userManager = userManager;
+            _hubContext = hubContext;
         }
 
-        // 2. Get the logged-in Identity Account
-        var user = await _userManager.GetUserAsync(User);
-        if (user == null) return Challenge();
-
-        // 3. Find their connected Patient medical profile
-        var patient = _dbContext.Patients.FirstOrDefault(p => p.UserId == user.Id);
-        if (patient == null) return NotFound("Patient profile not found.");
-
-        // 4. Create the Appointment record
-        var appointment = new Appointment
+        [Authorize(Roles = "Patient")]
+        [HttpGet]
+        public async Task<IActionResult> Book(int? doctorId, int? specializationId)
         {
-            DoctorId = doctorId,
-            PatientId = patient.Id,
-            AppointmentDateTime = appointmentDateTime,
-            Notes = notes
-        };
+            ViewBag.DoctorId = doctorId;
+            ViewBag.SpecializationId = specializationId;
+            ViewBag.Specializations = await _appointmentService.GetSpecializationsAsync();
+            return View();
+        }
 
-        // 5. Save to SQL Server
-        _dbContext.Appointments.Add(appointment);
-        await _dbContext.SaveChangesAsync();
+        [Authorize(Roles = "Patient")]
+        [HttpGet]
+        public async Task<JsonResult> GetDoctorsBySpecialization(int specializationId)
+        {
+            var doctors = await _appointmentService.GetDoctorsBySpecializationAsync(specializationId);
 
-        // 6. Send them back to their dashboard
-        return RedirectToAction("Patient", "Dashboard");
+            return Json(doctors.Select(doctor => new
+            {
+                id = doctor.Id,
+                fullName = doctor.FullName,
+                consultationFee = doctor.ConsultationFee,
+                feeDisplay = $"Dr. {doctor.FullName} — {doctor.ConsultationFee:N0} EGP"
+            }));
+        }
+
+        [Authorize(Roles = "Patient")]
+        [HttpGet]
+        public async Task<JsonResult> GetAvailableSlots(int doctorId, DateTime date)
+        {
+            var slots = await _appointmentService.GetAvailableSlotsAsync(doctorId, date);
+            return Json(new { slots = slots.Slots, message = slots.Message });
+        }
+
+        [Authorize(Roles = "Patient")]
+        [HttpGet]
+        public async Task<IActionResult> Reschedule(int id)
+        {
+            var patientUserId = _userManager.GetUserId(User);
+            if (patientUserId == null)
+                return Challenge();
+
+            var appointment = await _appointmentService.GetAppointmentForRescheduleAsync(id, patientUserId);
+            if (appointment == null)
+                return NotFound();
+
+            return View(appointment);
+        }
+
+        [Authorize(Roles = "Patient")]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Reschedule(int id, DateTime newDateTime)
+        {
+            var patientUserId = _userManager.GetUserId(User);
+            if (patientUserId == null)
+                return Challenge();
+
+            var appointment = await _appointmentService.GetAppointmentForRescheduleAsync(id, patientUserId);
+            if (appointment == null)
+                return NotFound();
+
+            var result = await _appointmentService.RescheduleAppointmentAsync(id, patientUserId, newDateTime);
+            if (result.Code == AppointmentOperationCode.AppointmentNotFound)
+                return NotFound();
+
+            if (result.Code != AppointmentOperationCode.Success)
+            {
+                ModelState.AddModelError(string.Empty, result.Code switch
+                {
+                    AppointmentOperationCode.InvalidAppointmentDateTime => "Choose a future date and time.",
+                    AppointmentOperationCode.Conflict => "That time is no longer available. Please choose another slot.",
+                    AppointmentOperationCode.InvalidStatus => "Only scheduled appointments can be rescheduled.",
+                    _ => "The appointment could not be rescheduled."
+                });
+                return View(appointment);
+            }
+
+            await _hubContext.Clients.User(result.DoctorUserId!).SendAsync(
+                "ReceiveNotification",
+                "Appointment Rescheduled",
+                $"{result.ActorFullName} rescheduled an appointment to {result.AppointmentDateTime}.",
+                "primary");
+
+            TempData["SuccessMessage"] = "Appointment rescheduled successfully.";
+            return RedirectToAction("Patient", "Dashboard");
+        }
+
+        [Authorize(Roles = "Patient")]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Book(
+            int doctorId,
+            DateTime appointmentDateTime,
+            string? notes,
+            string? paymentMethod)
+        {
+            var patientUserId = _userManager.GetUserId(User);
+            if (patientUserId == null)
+                return Challenge();
+
+            var result = await _appointmentService.BookAppointmentAsync(
+                patientUserId,
+                doctorId,
+                appointmentDateTime,
+                notes,
+                paymentMethod);
+
+            if (result.Code == AppointmentOperationCode.PastDate)
+            {
+                TempData["ErrorMessage"] = "Appointments cannot be booked in the past.";
+                return RedirectToAction("Book", new { doctorId });
+            }
+
+            if (result.Code == AppointmentOperationCode.PatientNotFound)
+                return NotFound("Patient profile not found.");
+
+            if (result.Code == AppointmentOperationCode.DoctorNotFound)
+                return NotFound("Doctor profile not found.");
+
+            if (result.Code == AppointmentOperationCode.Conflict)
+            {
+                ModelState.AddModelError(string.Empty,
+                    "The selected time slot is no longer available. Please choose another.");
+
+                ViewBag.DoctorId = doctorId;
+                ViewBag.Specializations = await _appointmentService.GetSpecializationsAsync();
+                return View();
+            }
+
+            if (result.Code != AppointmentOperationCode.Success)
+            {
+                ModelState.AddModelError(string.Empty, "The appointment could not be booked.");
+                ViewBag.DoctorId = doctorId;
+                ViewBag.Specializations = await _appointmentService.GetSpecializationsAsync();
+                return View();
+            }
+
+            if (!string.IsNullOrEmpty(result.DoctorUserId))
+            {
+                await _hubContext.Clients.User(result.DoctorUserId).SendAsync(
+                    "ReceiveNotification",
+                    "New Appointment Booked",
+                    $"{result.ActorFullName} booked an appointment for {result.AppointmentDateTime}.",
+                    "primary");
+            }
+
+            return RedirectToAction("Patient", "Dashboard");
+        }
+
+        [Authorize(Roles = "Doctor")]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> UpdateStatus(int id, AppointmentStatus status)
+        {
+            var doctorUserId = _userManager.GetUserId(User);
+            if (doctorUserId == null)
+                return Challenge();
+
+            var result = await _appointmentService.UpdateAppointmentStatusAsync(doctorUserId, id, status);
+            if (result.Code is AppointmentOperationCode.DoctorNotFound or AppointmentOperationCode.AppointmentNotFound)
+                return NotFound();
+
+            if (result.Code != AppointmentOperationCode.Success)
+            {
+                TempData["ErrorMessage"] = "Only scheduled appointments can be completed or cancelled.";
+                return RedirectToAction("Doctor", "Dashboard");
+            }
+
+            if (!string.IsNullOrEmpty(result.PatientUserId))
+            {
+                await _hubContext.Clients.User(result.PatientUserId).SendAsync(
+                    "ReceiveNotification",
+                    "Appointment Status Updated",
+                    $"Dr. {result.ActorFullName} marked your appointment as {result.Status} for {result.AppointmentDateTime}.",
+                    result.Status == AppointmentStatus.Completed ? "success" : "warning");
+            }
+
+            TempData["SuccessMessage"] = $"Appointment marked as {result.Status}.";
+            return RedirectToAction("Doctor", "Dashboard");
+        }
+
+        [Authorize(Roles = "Patient")]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Cancel(int id)
+        {
+            var patientUserId = _userManager.GetUserId(User);
+            if (patientUserId == null)
+                return Challenge();
+
+            var result = await _appointmentService.CancelAppointmentAsync(patientUserId, id);
+            if (result.Code is AppointmentOperationCode.PatientNotFound or AppointmentOperationCode.AppointmentNotFound)
+                return NotFound();
+
+            if (result.Code != AppointmentOperationCode.Success)
+            {
+                TempData["ErrorMessage"] = "Only scheduled appointments can be cancelled.";
+                return RedirectToAction("Patient", "Dashboard");
+            }
+
+            if (!string.IsNullOrEmpty(result.DoctorUserId))
+            {
+                await _hubContext.Clients.User(result.DoctorUserId).SendAsync(
+                    "ReceiveNotification",
+                    "Appointment Cancelled",
+                    $"{result.ActorFullName} cancelled an appointment for {result.AppointmentDateTime}.",
+                    "warning");
+            }
+
+            TempData["SuccessMessage"] = "Appointment cancelled successfully.";
+            return RedirectToAction("Patient", "Dashboard");
+        }
     }
 }

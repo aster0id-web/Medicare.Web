@@ -21,6 +21,10 @@ namespace MediCare.Data.Entities
         public DateTime AppointmentDateTime { get; set; }
         // Current status of the appointment
         public AppointmentStatus Status { get; set; }
+        [MaxLength(20)]
+        public string PaymentMethod { get; set; } = "Offline";
+        [MaxLength(30)]
+        public string PaymentStatus { get; set; } = "Pending";
         public string? Notes { get; set; }
         // Navigation properties (optional for eager loading)
         public Doctor? Doctor { get; set; }

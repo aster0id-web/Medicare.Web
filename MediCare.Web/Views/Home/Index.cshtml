@@ -1,8 +1,149 @@
 ﻿@{
-    ViewData["Title"] = "Home Page";
+    ViewData["Title"] = "Healthcare, Connected";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+<section class="hero-section rounded-4 text-white p-4 p-md-5 mb-5">
+    <div class="row align-items-center g-4 py-lg-4">
+        <div class="col-lg-7">
+            <span class="hero-badge d-inline-flex align-items-center rounded-pill px-3 py-2 mb-4">
+                <i class="bi bi-heart-pulse-fill me-2" aria-hidden="true"></i>
+                Connected care, centered on you
+            </span>
+            <h1 class="display-5 fw-bold mb-3">Your health journey, thoughtfully connected.</h1>
+            <p class="fs-5 text-white-75 mb-4">
+                Find the right care, manage appointments, and keep essential health information close at hand with MediCare.
+            </p>
+            <div class="d-flex flex-column flex-sm-row gap-2">
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    if (User.IsInRole("Admin"))
+                    {
+                        <a class="btn btn-light rounded-pill px-4 py-2 fw-semibold" asp-area="" asp-controller="Admin" asp-action="Dashboard">Go to Admin Panel</a>
+                    }
+                    else if (User.IsInRole("Doctor"))
+                    {
+                        <a class="btn btn-light rounded-pill px-4 py-2 fw-semibold" asp-area="" asp-controller="Dashboard" asp-action="Doctor">Go to Doctor Dashboard</a>
+                    }
+                    else if (User.IsInRole("Patient"))
+                    {
+                        <a class="btn btn-light rounded-pill px-4 py-2 fw-semibold" asp-area="" asp-controller="Dashboard" asp-action="Patient">Go to Patient Dashboard</a>
+                    }
+                }
+                else
+                {
+                    <a class="btn btn-light rounded-pill px-4 py-2 fw-semibold" asp-area="Identity" asp-page="/Account/Register">Get Started</a>
+                    <a class="btn btn-outline-light rounded-pill px-4 py-2 fw-semibold" asp-area="Identity" asp-page="/Account/Login">Log In</a>
+                }
+            </div>
+        </div>
+        <div class="col-lg-5 d-none d-lg-flex justify-content-center" aria-hidden="true">
+            <div class="hero-care-card">
+                <div class="hero-care-icon"><i class="bi bi-heart-pulse-fill"></i></div>
+                <div class="small text-white-75 text-uppercase fw-bold mb-2">Care, connected</div>
+                <div class="h3 fw-bold mb-2">Here for every step.</div>
+                <p class="mb-0 text-white-75">A clearer path from finding care to feeling cared for.</p>
+            </div>
+        </div>
+    </div>
+    <div class="hero-highlights d-flex flex-wrap gap-3 gap-md-4 mt-4 pt-4 border-top border-light border-opacity-25">
+        <span><i class="bi bi-check-circle-fill me-2" aria-hidden="true"></i>Simple appointment planning</span>
+        <span><i class="bi bi-check-circle-fill me-2" aria-hidden="true"></i>Care-team coordination</span>
+        <span><i class="bi bi-check-circle-fill me-2" aria-hidden="true"></i>Secure record access</span>
+    </div>
+</section>
+
+@if (!User.IsInRole("Admin") && !User.IsInRole("Doctor"))
+{
+<section class="mb-5" aria-labelledby="departmentHeading">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-2 mb-4">
+        <div>
+            <p class="text-primary text-uppercase fw-bold small mb-2">Find the care you need</p>
+            <h2 id="departmentHeading" class="h3 fw-bold mb-0">Explore our departments</h2>
+        </div>
+        <p class="text-secondary mb-0">Choose a department to start booking your visit.</p>
+    </div>
+    <div class="row g-3">
+        <div class="col-6 col-lg-4">
+            <a class="department-card" asp-controller="Appointment" asp-action="Book" asp-route-specializationId="1">
+                <span class="department-icon"><i class="bi bi-heart-pulse-fill" aria-hidden="true"></i></span>
+                <span class="department-name">Cardiology</span>
+                <i class="bi bi-arrow-up-right department-arrow" aria-hidden="true"></i>
+            </a>
+        </div>
+        <div class="col-6 col-lg-4">
+            <a class="department-card" asp-controller="Appointment" asp-action="Book" asp-route-specializationId="5">
+                <span class="department-icon"><i class="bi bi-bandaid-fill" aria-hidden="true"></i></span>
+                <span class="department-name">Orthopedics</span>
+                <i class="bi bi-arrow-up-right department-arrow" aria-hidden="true"></i>
+            </a>
+        </div>
+        <div class="col-6 col-lg-4">
+            <a class="department-card" asp-controller="Appointment" asp-action="Book" asp-route-specializationId="4">
+                <span class="department-icon"><i class="bi bi-balloon-heart-fill" aria-hidden="true"></i></span>
+                <span class="department-name">Pediatrics</span>
+                <i class="bi bi-arrow-up-right department-arrow" aria-hidden="true"></i>
+            </a>
+        </div>
+        <div class="col-6 col-lg-4">
+            <a class="department-card" asp-controller="Appointment" asp-action="Book">
+                <span class="department-icon"><i class="bi bi-hospital-fill" aria-hidden="true"></i></span>
+                <span class="department-name">Internal Medicine</span>
+                <i class="bi bi-arrow-up-right department-arrow" aria-hidden="true"></i>
+            </a>
+        </div>
+        <div class="col-6 col-lg-4">
+            <a class="department-card" asp-controller="Appointment" asp-action="Book" asp-route-specializationId="2">
+                <span class="department-icon"><i class="bi bi-brightness-high-fill" aria-hidden="true"></i></span>
+                <span class="department-name">Dermatology</span>
+                <i class="bi bi-arrow-up-right department-arrow" aria-hidden="true"></i>
+            </a>
+        </div>
+        <div class="col-6 col-lg-4">
+            <a class="department-card" asp-controller="Appointment" asp-action="Book" asp-route-specializationId="3">
+                <span class="department-icon"><i class="bi bi-lightning-charge-fill" aria-hidden="true"></i></span>
+                <span class="department-name">Neurology</span>
+                <i class="bi bi-arrow-up-right department-arrow" aria-hidden="true"></i>
+            </a>
+        </div>
+    </div>
+</section>
+}
+
+<section class="mb-3" aria-label="MediCare platform features">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-2 mb-4">
+        <div>
+            <p class="text-primary text-uppercase fw-bold small mb-2">One connected experience</p>
+            <h2 class="h3 fw-bold mb-0">Care that works better together</h2>
+        </div>
+        <p class="text-secondary mb-0">Thoughtful tools for every step of your care.</p>
+    </div>
+    <div class="row g-4 pb-4">
+    <div class="col-12 col-md-6 col-lg-4">
+        <article class="feature-card p-4 h-100">
+            <div class="feature-icon bg-primary-subtle text-primary rounded-3 d-flex align-items-center justify-content-center mb-4">
+                <i class="bi bi-shield-lock fs-4" aria-hidden="true"></i>
+            </div>
+            <h2 class="h5 fw-bold mb-2">Secure Records</h2>
+            <p class="text-secondary mb-0">Keep important medical documents organized and available to your care journey.</p>
+        </article>
+    </div>
+    <div class="col-12 col-md-6 col-lg-4">
+        <article class="feature-card p-4 h-100">
+            <div class="feature-icon bg-success-subtle text-success rounded-3 d-flex align-items-center justify-content-center mb-4">
+                <i class="bi bi-person-heart fs-4" aria-hidden="true"></i>
+            </div>
+            <h2 class="h5 fw-bold mb-2">Patient-first Care</h2>
+            <p class="text-secondary mb-0">Plan visits, stay up to date, and access your health information in one place.</p>
+        </article>
+    </div>
+    <div class="col-12 col-md-6 col-lg-4">
+        <article class="feature-card p-4 h-100">
+            <div class="feature-icon bg-info-subtle text-info-emphasis rounded-3 d-flex align-items-center justify-content-center mb-4">
+                <i class="bi bi-speedometer2 fs-4" aria-hidden="true"></i>
+            </div>
+            <h2 class="h5 fw-bold mb-2">Streamlined Operations</h2>
+            <p class="text-secondary mb-0">Help clinicians coordinate schedules and focus on what matters: patient care.</p>
+        </article>
+    </div>
+    </div>
+</section>

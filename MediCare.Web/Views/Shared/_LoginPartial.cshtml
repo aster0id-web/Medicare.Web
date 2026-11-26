@@ -1,51 +1,57 @@
 ﻿@using Microsoft.AspNetCore.Identity
-@inject SignInManager<IdentityUser> SignInManager
-@inject UserManager<IdentityUser> UserManager
+@using MediCare.Data
+@using MediCare.Data.Entities
+@inject SignInManager<ApplicationUser> SignInManager
 
-<ul class="navbar-nav">
+<ul class="navbar-nav align-items-stretch align-items-lg-center gap-2 mt-0">
     @if (SignInManager.IsSignedIn(User))
     {
-        @if (User.IsInRole("Patient"))
+        @if (User.IsInRole("Admin"))
         {
             <li class="nav-item">
-                <a class="nav-link text-dark" asp-controller="Dashboard" asp-action="Patient">Patient Dashboard</a>
+                <a class="nav-link text-danger fw-bold" asp-area="" asp-controller="Admin" asp-action="Dashboard">Admin Panel</a>
             </li>
         }
-        @if (User.IsInRole("Doctor"))
+        else if (User.IsInRole("Doctor"))
         {
             <li class="nav-item">
-                <a class="nav-link text-dark" asp-controller="Dashboard" asp-action="Doctor">Doctor Dashboard</a>
+                <a class="nav-link" asp-area="" asp-controller="Dashboard" asp-action="Doctor">Doctor Dashboard</a>
             </li>
         }
-        <li class="nav-item">
-            <a class="nav-link text-dark" asp-area="Identity" asp-page="/Account/Manage/Index" title="Manage">Hello @User.Identity?.Name!</a>
-        </li>
-        <li class="nav-item">
-            <form class="form-inline" asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })">
-                <button type="submit" class="nav-link btn btn-link text-dark">Logout</button>
-            </form>
+        else if (User.IsInRole("Patient"))
+        {
+            <li class="nav-item">
+                <a class="nav-link" asp-area="" asp-controller="Dashboard" asp-action="Patient">Patient Dashboard</a>
+            </li>
+        }
+        <li class="nav-item user-menu-item">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 rounded-3 px-3 py-2 user-menu-container">
+                <a class="nav-link text-truncate flex-grow-1 user-menu-greeting" asp-area="Identity" asp-page="/Account/Manage/Index" title="Manage">Hello @User.Identity?.Name!</a>
+                <form class="form-inline" asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })">
+                    <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill px-3 fw-semibold logout-button auth-menu-button">Logout</button>
+                </form>
+            </div>
         </li>
         @if (User.IsInRole("Admin"))
         {
             <li class="nav-item">
-                <a class="nav-link text-danger fw-bold" asp-controller="Admin" asp-action="Dashboard">Admin Panel</a>
-            </li>
-            <!-- NEW: Specializations Link -->
-            <li class="nav-item">
-                <a class="nav-link text-danger fw-bold" asp-controller="Admin" asp-action="Specializations">Specializations</a>
+                <a class="nav-link text-danger fw-bold" asp-area="" asp-controller="Admin" asp-action="Specializations">Specializations</a>
             </li>
             <li class="nav-item">
-                <a class="nav-link text-danger fw-bold" asp-controller="Admin" asp-action="Users">Manage Users</a>
+                <a class="nav-link text-danger fw-bold" asp-area="" asp-controller="Admin" asp-action="Users">Manage Users</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link text-primary fw-bold" asp-area="" asp-controller="MedicalRecords" asp-action="Upload">Upload Records</a>
             </li>
         }
     }
     else
     {
         <li class="nav-item">
-            <a class="nav-link text-dark" asp-area="Identity" asp-page="/Account/Register">Register</a>
+                <a class="btn btn-primary rounded-pill px-4 fw-semibold text-white auth-menu-button" asp-area="Identity" asp-page="/Account/Register">Register</a>
         </li>
         <li class="nav-item">
-            <a class="nav-link text-dark" asp-area="Identity" asp-page="/Account/Login">Login</a>
+                <a class="btn btn-outline-primary rounded-pill px-4 fw-semibold auth-menu-button" asp-area="Identity" asp-page="/Account/Login">Login</a>
         </li>
     }
 </ul>

@@ -1,51 +1,305 @@
 ﻿<!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-bs-theme="light">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - MediCare.Web</title>
-    <script type="importmap"></script>
+    <script>
+        (() => {
+            const savedTheme = localStorage.getItem('medicare-theme');
+            const systemPrefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            const theme = savedTheme === 'dark' || savedTheme === 'light'
+                ? savedTheme
+                : systemPrefersDark ? 'dark' : 'light';
+            document.documentElement.setAttribute('data-bs-theme', theme);
+        })();
+    </script>
+    <title>@ViewData["Title"] - MediCare</title>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/MediCare.Web.styles.css" asp-append-version="true" />
 </head>
-<body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">MediCare.Web</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
+<body class="d-flex flex-column min-vh-100">
+    <header class="app-print-hide">
+        <nav class="navbar navbar-expand-lg app-navbar border-bottom shadow-sm sticky-top py-3">
+            <div class="container">
+                <a class="navbar-brand d-flex align-items-center fw-bold text-primary" asp-area="" asp-controller="Home" asp-action="Index">
+                    <i class="bi bi-heart-pulse-fill me-2 fs-4" aria-hidden="true"></i>
+                    <span>MediCare</span>
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-                        </li>
+                <div class="collapse navbar-collapse" id="navbarSupportedContent">
+                    <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                        <li class="nav-item"><a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index">Home</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a></li>
                     </ul>
+                    <hr class="d-lg-none my-2 opacity-25" />
+                    <button id="themeToggle" class="btn theme-toggle me-lg-3 mb-2 mb-lg-0" type="button" aria-label="Switch to dark mode" title="Switch theme">
+                        <i class="bi bi-moon-stars-fill" aria-hidden="true"></i>
+                        <span class="theme-toggle-label d-lg-none">Dark mode</span>
+                    </button>
                     <partial name="_LoginPartial" />
                 </div>
             </div>
         </nav>
     </header>
-    <div class="container">
+
+    <div class="container px-3 px-md-4 my-4 flex-grow-1">
         <main role="main" class="pb-3">
             @RenderBody()
         </main>
     </div>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - MediCare.Web - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+    <footer class="app-footer app-print-hide mt-auto">
+        <div class="container app-footer-content">
+            <a class="app-footer-brand" asp-area="" asp-controller="Home" asp-action="Index">
+                <span class="app-footer-brand-icon"><i class="bi bi-heart-pulse-fill" aria-hidden="true"></i></span>
+                <span class="app-footer-brand-copy">
+                    <span class="app-footer-brand-name">MediCare</span>
+                    <span class="app-footer-brand-subtitle">Smart Clinic Management &amp; Patient Care</span>
+                </span>
+            </a>
+            <div class="app-footer-details">
+                <nav class="app-footer-nav" aria-label="Footer navigation">
+                    <a asp-area="" asp-controller="Home" asp-action="Index">Home</a>
+                    <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy &amp; Data Protection</a>
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        if (User.IsInRole("Admin"))
+                        {
+                            <a asp-area="" asp-controller="Admin" asp-action="Dashboard">Admin Dashboard</a>
+                        }
+                        else if (User.IsInRole("Doctor"))
+                        {
+                            <a asp-area="" asp-controller="Dashboard" asp-action="Doctor">Doctor Dashboard</a>
+                        }
+                        else if (User.IsInRole("Patient"))
+                        {
+                            <a asp-area="" asp-controller="Dashboard" asp-action="Patient">Patient Dashboard</a>
+                        }
+                    }
+                </nav>
+                <small class="app-footer-copyright">&copy; 2026 MediCare Clinic. All rights reserved.</small>
+            </div>
         </div>
     </footer>
+
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <div id="notificationToastContainer" class="toast-container position-fixed bottom-0 end-0 p-3 @(User.IsInRole("Patient") ? "notification-toast-with-assistant" : string.Empty)" style="z-index: 1090" aria-live="polite" aria-atomic="true"></div>
+    }
+
+    @if (User.Identity?.IsAuthenticated == true && User.IsInRole("Patient"))
+    {
+        <div id="aiAssistantWidget" class="ai-assistant-widget app-print-hide">
+            <section id="aiAssistantPanel" class="ai-assistant-panel d-none" aria-label="MediCare AI Triage" aria-hidden="true">
+                <div class="ai-assistant-header">
+                    <div>
+                        <div class="fw-semibold">MediCare AI Triage</div>
+                        <small class="text-white-50">Symptom guidance and booking help</small>
+                    </div>
+                    <button id="aiAssistantClose" type="button" class="btn-close btn-close-white" aria-label="Close assistant"></button>
+                </div>
+                <div id="aiAssistantMessages" class="ai-assistant-messages" aria-live="polite">
+                    <div class="ai-message ai-message-assistant">
+                        Hi! Tell me what symptoms you’re experiencing, and I can suggest a clinic specialty. I can’t diagnose or replace a healthcare professional.
+                    </div>
+                    <div class="ai-quick-prompts" aria-label="Example symptoms">
+                        <button type="button" class="btn btn-sm btn-outline-primary" data-ai-prompt="Chest tightness">Chest tightness</button>
+                        <button type="button" class="btn btn-sm btn-outline-primary" data-ai-prompt="Knee pain">Knee pain</button>
+                        <button type="button" class="btn btn-sm btn-outline-primary" data-ai-prompt="Skin rash">Skin rash</button>
+                    </div>
+                    <div id="aiAssistantTyping" class="ai-message ai-message-assistant ai-typing d-none" role="status">Thinking…</div>
+                </div>
+                <form id="aiAssistantForm" class="ai-assistant-input">
+                    <label class="visually-hidden" for="aiAssistantInput">Describe your symptoms</label>
+                    <input id="aiAssistantInput" class="form-control" type="text" maxlength="2000" placeholder="Describe your symptoms…" autocomplete="off" required />
+                    <button id="aiAssistantSend" class="btn btn-primary" type="submit">Send</button>
+                </form>
+            </section>
+            <button id="aiAssistantToggle" type="button" class="btn btn-primary ai-assistant-toggle rounded-pill shadow" aria-expanded="false" aria-controls="aiAssistantPanel">
+                <i class="bi bi-chat-heart-fill me-2" aria-hidden="true"></i>AI Assistant
+            </button>
+        </div>
+    }
+
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const toggle = document.getElementById('themeToggle');
+            const icon = toggle.querySelector('i');
+
+            function updateToggle(theme) {
+                const isDark = theme === 'dark';
+                icon.className = isDark ? 'bi bi-sun-fill' : 'bi bi-moon-stars-fill';
+                toggle.setAttribute('aria-label', isDark ? 'Switch to light mode' : 'Switch to dark mode');
+                toggle.title = isDark ? 'Switch to light mode' : 'Switch to dark mode';
+                const label = toggle.querySelector('span');
+                if (label) label.textContent = isDark ? 'Light mode' : 'Dark mode';
+            }
+
+            updateToggle(document.documentElement.getAttribute('data-bs-theme'));
+            toggle.addEventListener('click', function () {
+                const nextTheme = document.documentElement.getAttribute('data-bs-theme') === 'dark' ? 'light' : 'dark';
+                document.documentElement.setAttribute('data-bs-theme', nextTheme);
+                localStorage.setItem('medicare-theme', nextTheme);
+                updateToggle(nextTheme);
+            });
+        });
+    </script>
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                const connection = new signalR.HubConnectionBuilder()
+                    .withUrl('/notificationHub')
+                    .withAutomaticReconnect()
+                    .build();
+
+                connection.on('ReceiveNotification', function (title, message, type) {
+                    if (window.doctorCalendar) {
+                        window.doctorCalendar.refetchEvents();
+                    }
+
+                    const container = document.getElementById('notificationToastContainer');
+                    if (!container) return;
+
+                    const toast = document.createElement('div');
+                    const header = document.createElement('div');
+                    const heading = document.createElement('strong');
+                    const closeButton = document.createElement('button');
+                    const body = document.createElement('div');
+                    const icon = document.createElement('i');
+                    const toastTypes = {
+                        primary: 'notification-toast-primary',
+                        success: 'notification-toast-success',
+                        warning: 'notification-toast-warning',
+                        danger: 'notification-toast-danger'
+                    };
+
+                    toast.className = 'toast notification-toast ' + (toastTypes[type] || 'notification-toast-primary');
+                    toast.setAttribute('role', 'status');
+                    toast.setAttribute('aria-live', 'assertive');
+                    toast.setAttribute('aria-atomic', 'true');
+                    header.className = 'toast-header';
+                    heading.className = 'me-auto';
+                    heading.textContent = title;
+                    closeButton.type = 'button';
+                    closeButton.className = 'btn-close';
+                    closeButton.setAttribute('data-bs-dismiss', 'toast');
+                    closeButton.setAttribute('aria-label', 'Close');
+                    body.className = 'toast-body';
+                    icon.className = 'bi bi-bell-fill me-2';
+                    icon.setAttribute('aria-hidden', 'true');
+                    body.append(icon, document.createTextNode(message));
+                    header.append(heading, closeButton);
+                    toast.append(header, body);
+                    container.append(toast);
+
+                    const toastInstance = new bootstrap.Toast(toast, { delay: 7000 });
+                    toast.addEventListener('hidden.bs.toast', function () { toast.remove(); });
+                    toastInstance.show();
+                });
+
+                connection.start().catch(function (error) {
+                    console.error('SignalR connection failed:', error);
+                });
+            });
+        </script>
+    }
+    @if (User.Identity?.IsAuthenticated == true && User.IsInRole("Patient"))
+    {
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                const panel = document.getElementById('aiAssistantPanel');
+                const toggle = document.getElementById('aiAssistantToggle');
+                const close = document.getElementById('aiAssistantClose');
+                const form = document.getElementById('aiAssistantForm');
+                const input = document.getElementById('aiAssistantInput');
+                const sendButton = document.getElementById('aiAssistantSend');
+                const messages = document.getElementById('aiAssistantMessages');
+                const typing = document.getElementById('aiAssistantTyping');
+                const askUrl = '@Url.Action("Ask", "AiAssistant")';
+
+                function setPanelOpen(isOpen) {
+                    panel.classList.toggle('d-none', !isOpen);
+                    panel.setAttribute('aria-hidden', String(!isOpen));
+                    toggle.setAttribute('aria-expanded', String(isOpen));
+                    if (isOpen) input.focus();
+                }
+
+                function appendMessage(text, isUser) {
+                    const message = document.createElement('div');
+                    message.className = 'ai-message ' + (isUser ? 'ai-message-user' : 'ai-message-assistant');
+                    message.textContent = text;
+                    messages.insertBefore(message, typing);
+                    messages.scrollTop = messages.scrollHeight;
+                }
+
+                function appendBookingButton(specialization, specializationId) {
+                    if (!specialization || !specializationId) return;
+                    const wrapper = document.createElement('div');
+                    wrapper.className = 'ai-message ai-message-assistant ai-booking-action';
+                    const link = document.createElement('a');
+                    link.className = 'btn btn-sm btn-outline-primary';
+                    link.href = '/Appointment/Book?specializationId=' + encodeURIComponent(specializationId);
+                    link.textContent = 'Book with ' + specialization;
+                    wrapper.append(link);
+                    messages.insertBefore(wrapper, typing);
+                }
+
+                async function askAssistant(message) {
+                    const trimmedMessage = message.trim();
+                    if (!trimmedMessage) return;
+
+                    appendMessage(trimmedMessage, true);
+                    input.value = '';
+                    typing.classList.remove('d-none');
+                    sendButton.disabled = true;
+                    messages.scrollTop = messages.scrollHeight;
+
+                    try {
+                        const response = await fetch(askUrl, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ message: trimmedMessage })
+                        });
+                        const result = await response.json();
+                        if (!response.ok) throw new Error(result.error || 'The assistant could not respond.');
+
+                        appendMessage(result.reply, false);
+                        appendBookingButton(result.recommendedSpecialization, result.specializationId);
+                        if (result.disclaimer) appendMessage(result.disclaimer, false);
+                    } catch (error) {
+                        appendMessage(error.message || 'The assistant is unavailable right now. Please try again later.', false);
+                    } finally {
+                        typing.classList.add('d-none');
+                        sendButton.disabled = false;
+                        input.focus();
+                        messages.scrollTop = messages.scrollHeight;
+                    }
+                }
+
+                toggle.addEventListener('click', function () {
+                    setPanelOpen(panel.classList.contains('d-none'));
+                });
+                close.addEventListener('click', function () { setPanelOpen(false); });
+                form.addEventListener('submit', function (event) {
+                    event.preventDefault();
+                    askAssistant(input.value);
+                });
+                messages.querySelectorAll('[data-ai-prompt]').forEach(function (button) {
+                    button.addEventListener('click', function () { askAssistant(button.dataset.aiPrompt); });
+                });
+            });
+        </script>
+    }
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

@@ -1,27 +1,197 @@
-@model IEnumerable<MediCare.Data.Entities.Doctor>
+@using MediCare.Data.Entities
+@model MediCare.Web.Controllers.PatientDashboardViewModel
 
 @{
-	ViewData["Title"] = "Patient Dashboard";
+    ViewData["Title"] = "Patient Dashboard";
+    string StatusBadgeClass(AppointmentStatus status) => status switch
+    {
+        AppointmentStatus.Scheduled => "status-pill status-scheduled",
+        AppointmentStatus.Completed => "status-pill status-completed",
+        AppointmentStatus.Cancelled => "status-pill status-cancelled",
+        _ => "status-pill status-scheduled"
+    };
+    var nextAppointment = Model.Appointments
+        .Where(appointment => appointment.Status == AppointmentStatus.Scheduled && appointment.AppointmentDateTime >= DateTime.Now)
+        .OrderBy(appointment => appointment.AppointmentDateTime)
+        .FirstOrDefault();
+    var specializations = Model.Appointments
+        .Select(appointment => appointment.Doctor?.Specialization?.Name)
+        .Where(name => !string.IsNullOrWhiteSpace(name))
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .OrderBy(name => name)
+        .ToList();
+    string Initials(string? firstName, string? lastName) =>
+        $"{(string.IsNullOrWhiteSpace(firstName) ? "" : firstName.Trim()[0].ToString())}{(string.IsNullOrWhiteSpace(lastName) ? "" : lastName.Trim()[0].ToString())}".ToUpperInvariant();
 }
 
-<h1>Welcome to your Patient Dashboard</h1>
+<div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
+    <h1 class="mb-0">Patient Dashboard</h1>
+    <a asp-controller="Appointment" asp-action="Book" class="btn btn-primary rounded-pill px-4 shadow-sm fw-bold">+ Book Appointment</a>
+</div>
 
-<div class="row">
-    @foreach (var doctor in Model)
-    {
-        <div class="col-md-4 mb-4">
-            <div class="card shadow-sm">
-                <div class="card-body">
-                    <h5 class="card-title text-primary">Dr. @doctor.FirstName @doctor.LastName</h5>
-                    <p class="card-text">
-                        <strong>Specialization:</strong> @(doctor.Specialization != null ? doctor.Specialization.Name : "General")
-                    </p>
-                    <!-- This is the button Copilot skipped -->
-                    <a asp-controller="Appointment" asp-action="Book" asp-route-doctorId="@doctor.Id" class="btn btn-primary w-100">
-                        Book Appointment
-                    </a>
-                </div>
+@if (TempData["SuccessMessage"] is string successMessage)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @successMessage
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+@if (nextAppointment != null)
+{
+    <section class="card up-next-card mb-4">
+        <div class="card-body d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3">
+            <div>
+                <div class="text-uppercase small fw-bold text-success mb-1"><i class="bi bi-calendar2-check me-2" aria-hidden="true"></i>Up Next</div>
+                <h2 class="h5 mb-1">Dr. @nextAppointment.Doctor?.FirstName @nextAppointment.Doctor?.LastName</h2>
+                <div class="text-secondary">@nextAppointment.AppointmentDateTime.ToString("dddd, MMMM d 'at' h:mm tt")</div>
+            </div>
+            <span class="@StatusBadgeClass(nextAppointment.Status)">@nextAppointment.Status</span>
+        </div>
+    </section>
+}
+@if (TempData["ErrorMessage"] is string errorMessage)
+{
+    <div class="alert alert-warning alert-dismissible fade show" role="alert">
+        @errorMessage
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<section class="card border-0 shadow-sm mb-4">
+    <div class="card-header border-0 pt-4 px-4">
+        <h2 class="h4 mb-0">Your Appointments</h2>
+    </div>
+    <div class="card-body px-4">
+        <div class="dashboard-table-filters mb-3">
+            <label class="form-label mb-0" for="patientSpecializationFilter">Specialization</label>
+            <select id="patientSpecializationFilter" class="form-select">
+                <option value="all">All Departments</option>
+                @foreach (var specialization in specializations)
+                {
+                    <option value="@specialization">@specialization</option>
+                }
+            </select>
+        </div>
+        <div class="table-responsive">
+            <table id="patientAppointmentsTable" class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Doctor</th>
+                        <th>Notes</th>
+                        <th>Status</th>
+                        <th>Payment</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Appointments.Count == 0)
+                    {
+                        <tr data-pager-ignore="true"><td colspan="6" class="text-center text-muted py-4">You have no appointments.</td></tr>
+                    }
+                    else
+                    {
+                        @foreach (var appointment in Model.Appointments)
+                        {
+                            <tr data-specialization="@appointment.Doctor?.Specialization?.Name">
+                                <td>@appointment.AppointmentDateTime.ToString("yyyy-MM-dd HH:mm")</td>
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="person-avatar" aria-hidden="true">@Initials(appointment.Doctor?.FirstName, appointment.Doctor?.LastName)</span>
+                                        <span>Dr. @appointment.Doctor?.FirstName @appointment.Doctor?.LastName</span>
+                                    </div>
+                                </td>
+                                <td>@appointment.Notes</td>
+                                <td><span class="badge @StatusBadgeClass(appointment.Status)">@appointment.Status</span></td>
+                                <td><span class="badge payment-status-badge">@appointment.PaymentStatus</span><small class="d-block text-secondary">@appointment.PaymentMethod</small></td>
+                                <td class="text-end text-nowrap">
+                                    @if (appointment.Status == AppointmentStatus.Scheduled && appointment.AppointmentDateTime >= DateTime.Now)
+                                    {
+                                        <div class="d-flex flex-wrap justify-content-end gap-1">
+                                            <a asp-controller="Dashboard" asp-action="PrintSlip" asp-route-id="@appointment.Id" class="btn btn-sm btn-outline-primary" aria-label="Print appointment confirmation">Print</a>
+                                            <a asp-controller="Appointment" asp-action="Reschedule" asp-route-id="@appointment.Id" class="btn btn-sm btn-outline-primary">Reschedule</a>
+                                            <form asp-controller="Appointment" asp-action="Cancel" method="post" class="d-inline">
+                                                <input type="hidden" name="id" value="@appointment.Id" />
+                                                <button type="submit" class="btn btn-sm btn-outline-danger">Cancel</button>
+                                            </form>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <a asp-controller="Dashboard" asp-action="PrintSlip" asp-route-id="@appointment.Id" class="btn btn-sm btn-outline-primary" aria-label="Print appointment confirmation">Print</a>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+        <div id="patientAppointmentsPager" class="table-pager" aria-label="Patient appointments table pagination">
+            <span data-pager-showing>Showing 0–0 of 0</span>
+            <div class="table-pager-controls">
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-pager-previous>Previous</button>
+                <span class="table-pager-page" data-pager-page>Page 1 of 1</span>
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-pager-next>Next</button>
             </div>
         </div>
-    }
-</div>
+    </div>
+</section>
+
+<section class="card border-0 shadow-sm">
+    <div class="card-header border-0 pt-4 px-4">
+        <h2 class="h4 mb-0">Your Medical Records</h2>
+    </div>
+    <div class="card-body px-4">
+        @if (Model.Records.Count > 0)
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th scope="col">Date Uploaded</th>
+                            <th scope="col">Doctor</th>
+                            <th scope="col">Description</th>
+                            <th scope="col" class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var record in Model.Records)
+                    {
+                        <tr>
+                            <td>@record.UploadedAt.ToString("yyyy-MM-dd HH:mm")</td>
+                            <td>@record.DoctorName</td>
+                            <td>@record.Description</td>
+                            <td class="text-end">
+                                <div class="d-flex flex-wrap justify-content-end gap-1">
+                                    <a asp-controller="MedicalRecords" asp-action="Download" asp-route-id="@record.Id" class="btn btn-sm btn-outline-primary">View / Download</a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <p class="text-muted mb-0">You have no medical records yet.</p>
+        }
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const table = document.getElementById('patientAppointmentsTable');
+            const pager = window.MediCareTablePager.create(table, document.getElementById('patientAppointmentsPager'));
+            const filter = document.getElementById('patientSpecializationFilter');
+            const rows = [...table.querySelectorAll('tbody tr:not([data-pager-ignore])')];
+            filter.addEventListener('change', () => {
+                const selectedSpecialization = filter.value;
+                pager.update(rows.filter(row => selectedSpecialization === 'all' || row.dataset.specialization === selectedSpecialization));
+            });
+        });
+    </script>
+}

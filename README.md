@@ -1,63 +1,81 @@
 # MediCare Solution Overview
 
-## 3‑Tier Architecture
-- **MediCare.Data** – Entity Framework Core data layer targeting **SQL Server**. Contains the `MediCareDbContext`, entity definitions, and migrations.
-- **MediCare.Services** – Business‑logic layer. Exposes service interfaces (e.g., `IAdminService`, `IDoctorService`, `IMedicalRecordService`, `IAiAssistantService`) that are injected into controllers. All data access is performed via the services; controllers never depend directly on `MediCareDbContext` or repository implementations.
-- **MediCare.Web** – ASP.NET Core MVC presentation layer running on **.NET 9**. Controllers live under `MediCare.Web/Controllers` and interact solely with the service interfaces.
+## 3-Tier Architecture & Testing
+- **MediCare.Data** – Entity Framework Core data layer targeting **SQL Server**. Contains `MediCareDbContext`, entity definitions, repositories/unit of work (`IUnitOfWork`), and EF Core migrations.
+- **MediCare.Services** – Business-logic layer. Exposes service interfaces (e.g., `IAdminService`, `IAppointmentService`, `IDashboardService`, `IDoctorService`, `IMedicalRecordService`, `IAiAssistantService`, `IRegistrationService`) that are injected into controllers.
+- **MediCare.Web** – ASP.NET Core MVC presentation layer running on **.NET 9**. Controllers live under `MediCare.Web/Controllers` and interact with the service layer.
+- **MediCare.Tests** – Unit test project containing **6 xUnit & Moq unit tests** covering `AppointmentService` scheduling, slot availability, and validation rules.
 
 ## Key Features by Role
 - **Admin**
-  - Revenue & profit analytics (EGP) with 30 % profit calculations.
+  - Revenue & profit analytics (EGP) with 30% clinic share calculations.
+  - Interactive **Chart.js** analytics: Appointments by Department bar chart, Appointment Status doughnut chart, and Monthly Appointment Trends line chart.
   - User management (doctors, patients) and specializations.
-  - Export appointments to CSV.
+  - Filterable appointments table with CSV export.
 - **Doctor**
-  - FullCalendar‑based schedule view with configurable working hours and fees.
-  - View patient history across doctors.
-  - Real‑time alerts via **SignalR** (appointment changes, cancellations).
+  - FullCalendar-based schedule view with configurable working hours, available days, and consultation fees.
+  - Upload medical records for patients and view patient clinical history across doctors.
+  - Real-time notifications via **SignalR** (appointment bookings, reschedules, and cancellations).
 - **Patient**
-  - Three‑step appointment booking (select doctor → choose slot → confirm).
-  - Online & offline payment integration.
-  - Ability to reschedule or cancel appointments.
-  - Upload and download medical records securely.
-- **AI Assistant**
-  - Gemini‑powered triage chat (`AiAssistantController`).
+  - Searchable **Doctors Directory** with name search, specialization filtering, EGP fees, and working hours.
+  - Three-step appointment booking (select doctor → choose slot → confirm) with online & offline payment options.
+  - Reschedule or cancel upcoming appointments and print confirmation slips.
+  - View & download medical records securely, and edit personal **Medical History & Allergies**.
+- **Platform & AI Assistant**
+  - Gemini-powered triage chat (`AiAssistantController`) for symptom guidance and specialty recommendations.
+  - Persistent **Light / Dark mode** theme toggle across all dashboards and charts.
 
 ## Setup & Run Instructions
 1. **Clone the repository** (if not already present).
-2. Open the solution `MediCare.slnx` in Visual Studio 2022 or run from the command line.
-3. Restore packages:
+2. Open `MediCare.slnx` in Visual Studio 2022 or use the .NET CLI from the solution root.
+3. Restore packages and build the solution:
    ```powershell
-   dotnet restore
+   dotnet restore MediCare.slnx
+   dotnet build MediCare.slnx
    ```
-4. Apply migrations and seed demo data:
+4. Run the unit tests:
    ```powershell
-   dotnet ef database update   # creates the SQL Server DB
-   # The application automatically runs `DbSeeder` on startup (Ctrl+F5) which populates:
-   #   • Admin account (email: admin@medicare.com, password: Admin123!)
-   #   • Demo doctors with EGP fees, availability schedules
-   #   • Demo patients
+   dotnet test MediCare.slnx
    ```
-5. Run the web project:
+5. Run the web application:
    ```powershell
    dotnet run --project MediCare.Web
    ```
-   - Browse to `https://localhost:5001` (or the port shown in the console).
-   - No manual migration steps are needed; the app performs auto‑migration on first launch.
+   - Browse to `https://localhost:5001` (or the URL shown in the console).
+   - **No manual `dotnet ef database update` is required** — `Program.cs` automatically applies EF Core migrations (`MigrateAsync()`) and runs `DbSeeder.SeedAsync(...)` on startup to populate roles, specializations, demo accounts, appointments, and sample medical records.
 
 ## Demo Accounts (seeded by `DbSeeder`)
-| Role   | Email                     | Password      | Notes |
-|--------|---------------------------|---------------|-------|
-| Admin  | admin@medicare.com        | Admin123!    | Full access to analytics and user management |
-| Doctor | dr.smith@medicare.com     | Doctor123!   | Fee: 200 EGP, working hours 9 am‑5 pm |
-| Doctor | dr.lee@medicare.com       | Doctor123!   | Fee: 250 EGP, working hours 10 am‑4 pm |
-| Patient| patient.jane@medicare.com | Patient123!  | Can book, upload/download records |
+
+### Admin
+| Role | Name | Email | Password | Notes |
+|------|------|-------|----------|-------|
+| Admin | Admin MediCare | `admin@medicare.com` | `@Admin1206` | Full access to analytics, charts, and user management |
+
+### Doctors
+| Name | Email | Password | Specialization | Consultation Fee | Working Days & Hours |
+|------|-------|----------|----------------|------------------|----------------------|
+| Dr. Jana Mohamed | `jana.mohamed@medicare.com` | `@Jana1206` | Cardiology | 500 EGP | Sun–Thu, 9:00 AM – 5:00 PM |
+| Dr. Kamal Zaki | `kamal.zaki@medicare.com` | `@Kamal1206` | Orthopedics | 450 EGP | Sun–Thu, 10:00 AM – 6:00 PM |
+| Dr. Arwa Waleed | `arwa.waleed@medicare.com` | `@Arwa1206` | Pediatrics | 350 EGP | Sat–Wed, 9:00 AM – 3:00 PM |
+| Dr. Shehab Ahmed | `shehab.ahmed@medicare.com` | `@Shehab1206` | Internal Medicine | 400 EGP | Sun–Thu, 8:00 AM – 4:00 PM |
+| Dr. Ziad Negm | `ziad.negm@medicare.com` | `@Ziad1206` | Dermatology | 550 EGP | Sun–Thu, 11:00 AM – 7:00 PM |
+| Dr. Nourhan Tarek | `nourhan.tarek@medicare.com` | `@Nourhan1206` | Cardiology | 600 EGP | Sat–Wed, 9:00 AM – 5:00 PM |
+
+### Patients
+| Name | Email | Password |
+|------|-------|----------|
+| Yassin Ghanim | `yassin.ghanim@medicare.com` | `@Yassin1206` |
+| Tantawi Mohamed | `tantawi.mohamed@medicare.com` | `@Tantawi1206` |
+| Seif Elma3ellem | `seif.elma3ellem@medicare.com` | `@Seif1206` |
+| Lamy Mohamed | `lamy.mohamed@medicare.com` | `@Lamy1206` |
+| Elsabagh Yousef | `elsabagh.yousef@medicare.com` | `@Elsabagh1206` |
+| Shaker Hamed | `shaker.hamed@medicare.com` | `@Shaker1206` |
+| Mariam Hassan | `mariam.hassan@medicare.com` | `@Mariam1206` |
+| Omar Khaled | `omar.khaled@medicare.com` | `@Omar1206` |
 
 ## Security & Data Storage Notes
 - **Medical records** are stored under the application root in `App_Data/MedicalRecords`, **outside `wwwroot`**, ensuring they are never served as static files.
 - Access to records is gated through `MedicalRecordsController.Download`, which:
   1. Verifies the requesting user (patient, doctor, or admin).
   2. Confirms the file resides within the permitted directory.
-  3. Returns the file via `PhysicalFile` with proper MIME type.
-
----
-*The solution builds cleanly with `dotnet build MediCare.slnx` (0 errors, 0 warnings). All controllers depend only on service interfaces, and no Twilio/`ISmsService` references remain.*
+  3. Returns the file via `PhysicalFile` with the proper MIME type.

@@ -1,5 +1,6 @@
 using MediCare.Data;
 using MediCare.Data.Entities;
+using MediCare.Data.UnitOfWork;
 using Microsoft.EntityFrameworkCore;
 
 namespace MediCare.Services;
@@ -7,10 +8,12 @@ namespace MediCare.Services;
 public class DashboardService : IDashboardService
 {
     private readonly MediCareDbContext _dbContext;
+    private readonly IUnitOfWork _unitOfWork;
 
-    public DashboardService(MediCareDbContext dbContext)
+    public DashboardService(MediCareDbContext dbContext, IUnitOfWork unitOfWork)
     {
         _dbContext = dbContext;
+        _unitOfWork = unitOfWork;
     }
 
     public async Task<DoctorDashboardData?> GetDoctorDashboardAsync(string doctorUserId)
@@ -119,7 +122,21 @@ public class DashboardService : IDashboardService
                     .FirstOrDefault()))
             .ToListAsync();
 
-        return new PatientDashboardData(appointments, records);
+        return new PatientDashboardData(appointments, records, patient.MedicalHistory, patient.Allergies);
+    }
+
+    public async Task<bool> UpdatePatientMedicalProfileAsync(string patientUserId, string? medicalHistory, string? allergies)
+    {
+        var patients = await _unitOfWork.Patients.GetAllAsync();
+        var patient = patients.FirstOrDefault(profile => profile.UserId == patientUserId);
+        if (patient == null)
+            return false;
+
+        patient.MedicalHistory = string.IsNullOrWhiteSpace(medicalHistory) ? null : medicalHistory.Trim();
+        patient.Allergies = string.IsNullOrWhiteSpace(allergies) ? null : allergies.Trim();
+        _unitOfWork.Patients.Update(patient);
+        await _unitOfWork.SaveAsync();
+        return true;
     }
 
     public async Task<PatientClinicalHistoryData?> GetPatientClinicalHistoryAsync(int patientId)

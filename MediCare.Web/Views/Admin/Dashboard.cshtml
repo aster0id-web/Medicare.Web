@@ -10,6 +10,17 @@
         Model.AppointmentStatusCounts.Completed,
         Model.AppointmentStatusCounts.Cancelled
     };
+    var monthlyTrends = Model.Appointments
+        .GroupBy(appointment => new DateTime(appointment.AppointmentDateTime.Year, appointment.AppointmentDateTime.Month, 1))
+        .OrderBy(group => group.Key)
+        .Select(group => new
+        {
+            Label = group.Key.ToString("MMM yyyy"),
+            Count = group.Count()
+        })
+        .ToList();
+    var monthlyLabels = monthlyTrends.Select(item => item.Label).ToArray();
+    var monthlyCounts = monthlyTrends.Select(item => item.Count).ToArray();
     var specializations = Model.Appointments
         .Select(appointment => appointment.Doctor?.Specialization?.Name)
         .Where(name => !string.IsNullOrWhiteSpace(name))
@@ -57,6 +68,15 @@
         <section class="card h-100">
             <div class="card-header border-0 pt-4 px-4"><h2 class="h5 mb-0">Appointment Status Breakdown</h2></div>
             <div class="card-body"><div class="admin-chart-container"><canvas id="appointmentStatusChart" aria-label="Appointment status doughnut chart" role="img"></canvas></div></div>
+        </section>
+    </div>
+</div>
+
+<div class="row g-4 mb-5">
+    <div class="col-12">
+        <section class="card">
+            <div class="card-header border-0 pt-4 px-4"><h2 class="h5 mb-0">Monthly Appointment Trends</h2></div>
+            <div class="card-body"><div class="admin-chart-container"><canvas id="monthlyTrendsChart" aria-label="Monthly appointment trends line chart" role="img"></canvas></div></div>
         </section>
     </div>
 </div>
@@ -158,10 +178,14 @@
             const departmentLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(departmentLabels));
             const departmentCounts = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(departmentCounts));
             const statusCounts = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(statusCounts));
+            const monthlyLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(monthlyLabels));
+            const monthlyCounts = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(monthlyCounts));
             const departmentCanvas = document.getElementById('departmentAppointmentsChart');
             const statusCanvas = document.getElementById('appointmentStatusChart');
+            const monthlyCanvas = document.getElementById('monthlyTrendsChart');
             let departmentChart;
             let statusChart;
+            let monthlyChart;
 
             function themeColors() {
                 const dark = document.documentElement.getAttribute('data-bs-theme') === 'dark';
@@ -195,6 +219,32 @@
                         data: { labels: ['Scheduled', 'Completed', 'Cancelled'], datasets: [{ data: statusCounts, backgroundColor: [colors.navy, colors.teal, colors.rose], borderColor: colors.grid, borderWidth: 2, hoverOffset: 6 }] },
                         options: { responsive: true, maintainAspectRatio: false, cutout: '68%', plugins: { legend: { labels: { color: colors.text } } } }
                     });
+                    monthlyChart = new Chart(monthlyCanvas, {
+                        type: 'line',
+                        data: {
+                            labels: monthlyLabels,
+                            datasets: [{
+                                label: 'Appointments',
+                                data: monthlyCounts,
+                                borderColor: colors.teal,
+                                backgroundColor: colors.teal + '33',
+                                fill: true,
+                                tension: 0.3,
+                                pointBackgroundColor: colors.navy,
+                                pointBorderColor: colors.teal,
+                                pointRadius: 4
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: { legend: { labels: { color: colors.text } } },
+                            scales: {
+                                x: { ticks: { color: colors.muted }, grid: { color: colors.grid } },
+                                y: { beginAtZero: true, ticks: { precision: 0, color: colors.muted }, grid: { color: colors.grid } }
+                            }
+                        }
+                    });
                     return;
                 }
 
@@ -206,7 +256,15 @@
                 departmentChart.options.scales.y.grid.color = colors.grid;
                 statusChart.data.datasets[0].backgroundColor = [colors.navy, colors.teal, colors.rose];
                 statusChart.data.datasets[0].borderColor = colors.grid;
-                for (const chart of [departmentChart, statusChart]) {
+                monthlyChart.data.datasets[0].borderColor = colors.teal;
+                monthlyChart.data.datasets[0].backgroundColor = colors.teal + '33';
+                monthlyChart.data.datasets[0].pointBackgroundColor = colors.navy;
+                monthlyChart.data.datasets[0].pointBorderColor = colors.teal;
+                monthlyChart.options.scales.x.ticks.color = colors.muted;
+                monthlyChart.options.scales.x.grid.color = colors.grid;
+                monthlyChart.options.scales.y.ticks.color = colors.muted;
+                monthlyChart.options.scales.y.grid.color = colors.grid;
+                for (const chart of [departmentChart, statusChart, monthlyChart]) {
                     chart.options.plugins.legend.labels.color = colors.text;
                     chart.update('none');
                 }

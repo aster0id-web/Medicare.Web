@@ -38,14 +38,14 @@ public static class DbSeeder
 
     private static readonly PatientSeed[] Patients =
     [
-        new(new("Yassin", "Ghanim", "yassin.ghanim@medicare.com", "@Yassin1206", "30000000000001"), new DateTime(1994, 4, 12)),
-        new(new("Tantawi", "Mohamed", "tantawi.mohamed@medicare.com", "@Tantawi1206", "30000000000002"), new DateTime(1986, 9, 22)),
-        new(new("Seif", "Elma3ellem", "seif.elma3ellem@medicare.com", "@Seif1206", "30000000000003"), new DateTime(2004, 1, 5)),
-        new(new("Lamy", "Mohamed", "lamy.mohamed@medicare.com", "@Lamy1206", "30000000000004"), new DateTime(1997, 11, 18)),
-        new(new("Elsabagh", "Yousef", "elsabagh.yousef@medicare.com", "@Elsabagh1206", "30000000000005"), new DateTime(1989, 6, 30)),
-        new(new("Shaker", "Hamed", "shaker.hamed@medicare.com", "@Shaker1206", "30000000000006"), new DateTime(1992, 3, 8)),
-        new(new("Mariam", "Hassan", "mariam.hassan@medicare.com", "@Mariam1206", "30000000000007"), new DateTime(2001, 12, 11)),
-        new(new("Omar", "Khaled", "omar.khaled@medicare.com", "@Omar1206", "30000000000008"), new DateTime(1983, 5, 27))
+        new(new("Yassin", "Ghanim", "yassin.ghanim@medicare.com", "@Yassin1206", "30000000000001"), new DateTime(1994, 4, 12), "Mild seasonal asthma; appendectomy (2016).", "Penicillin"),
+        new(new("Tantawi", "Mohamed", "tantawi.mohamed@medicare.com", "@Tantawi1206", "30000000000002"), new DateTime(1986, 9, 22), "Hypertension (managed with lifestyle and diet); prior right knee meniscus strain.", "None known"),
+        new(new("Seif", "Elma3ellem", "seif.elma3ellem@medicare.com", "@Seif1206", "30000000000003"), new DateTime(2004, 1, 5), "Childhood eczema (resolved).", "Dust mites, pollen"),
+        new(new("Lamy", "Mohamed", "lamy.mohamed@medicare.com", "@Lamy1206", "30000000000004"), new DateTime(1997, 11, 18), "Iron-deficiency anemia (resolved 2023).", "Sulfa drugs"),
+        new(new("Elsabagh", "Yousef", "elsabagh.yousef@medicare.com", "@Elsabagh1206", "30000000000005"), new DateTime(1989, 6, 30), "Atopic dermatitis; no prior surgeries.", "Fragrances, latex"),
+        new(new("Shaker", "Hamed", "shaker.hamed@medicare.com", "@Shaker1206", "30000000000006"), new DateTime(1992, 3, 8), "Borderline elevated blood pressure; family history of Type 2 diabetes.", "Shellfish"),
+        new(new("Mariam", "Hassan", "mariam.hassan@medicare.com", "@Mariam1206", "30000000000007"), new DateTime(2001, 12, 11), "Occasional benign palpitations; normal baseline ECG.", "None known"),
+        new(new("Omar", "Khaled", "omar.khaled@medicare.com", "@Omar1206", "30000000000008"), new DateTime(1983, 5, 27), "Lower back lumbar disc bulge (2021); physical therapy.", "Ibuprofen (NSAIDs)")
     ];
 
     private static readonly AppointmentSeed[] Appointments =
@@ -113,6 +113,16 @@ public static class DbSeeder
         }
 
         await dbContext.SaveChangesAsync();
+
+        var legacySeededRecords = await dbContext.MedicalRecords
+            .Where(record => record.FilePath == "/uploads/records/sample-record.pdf")
+            .ToListAsync();
+        if (legacySeededRecords.Count > 0)
+        {
+            foreach (var legacyRecord in legacySeededRecords)
+                legacyRecord.FilePath = "sample-record.pdf";
+            await dbContext.SaveChangesAsync();
+        }
 
         if (!await IsDemoDatabaseAsync(dbContext))
             return;
@@ -261,15 +271,25 @@ public static class DbSeeder
         foreach (var patientSeed in Patients)
         {
             var user = patientUsers[patientSeed.User.Email];
-            if (!await dbContext.Patients.AnyAsync(patient => patient.UserId == user.Id))
+            var patient = await dbContext.Patients.FirstOrDefaultAsync(p => p.UserId == user.Id);
+            if (patient == null)
             {
                 dbContext.Patients.Add(new Patient
                 {
                     UserId = user.Id,
                     FirstName = patientSeed.User.FirstName,
                     LastName = patientSeed.User.LastName,
-                    DateOfBirth = patientSeed.DateOfBirth
+                    DateOfBirth = patientSeed.DateOfBirth,
+                    MedicalHistory = patientSeed.MedicalHistory,
+                    Allergies = patientSeed.Allergies
                 });
+            }
+            else
+            {
+                if (string.IsNullOrWhiteSpace(patient.MedicalHistory))
+                    patient.MedicalHistory = patientSeed.MedicalHistory;
+                if (string.IsNullOrWhiteSpace(patient.Allergies))
+                    patient.Allergies = patientSeed.Allergies;
             }
         }
 
@@ -339,7 +359,7 @@ public static class DbSeeder
         {
             var patient = patientsByEmail[recordSeed.PatientEmail];
             if (records.Any(record => record.PatientId == patient.Id &&
-                                      record.FilePath == "/uploads/records/sample-record.pdf"))
+                                      record.FilePath == "sample-record.pdf"))
             {
                 continue;
             }
@@ -357,7 +377,7 @@ public static class DbSeeder
                 PatientId = patient.Id,
                 DoctorId = doctor.Id,
                 FileName = "sample-record.pdf",
-                FilePath = "/uploads/records/sample-record.pdf",
+                FilePath = "sample-record.pdf",
                 Description = recordSeed.Description,
                 UploadedAt = DateTime.Now.AddDays(-1)
             };
@@ -383,7 +403,7 @@ public static class DbSeeder
         TimeSpan StartTime,
         TimeSpan EndTime);
 
-    private sealed record PatientSeed(UserSeed User, DateTime DateOfBirth);
+    private sealed record PatientSeed(UserSeed User, DateTime DateOfBirth, string MedicalHistory, string Allergies);
 
     private sealed record AppointmentSeed(
         string DoctorEmail,

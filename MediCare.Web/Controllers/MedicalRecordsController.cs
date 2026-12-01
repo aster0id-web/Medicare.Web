@@ -30,7 +30,7 @@ public class MedicalRecordsController : Controller
     }
 
     [HttpGet]
-    [Authorize(Roles = "Doctor,Admin")]
+    [Authorize(Roles = "Doctor")]
     public async Task<IActionResult> Upload()
     {
         await LoadUploadPatientsAsync();
@@ -38,7 +38,7 @@ public class MedicalRecordsController : Controller
     }
 
     [HttpPost]
-    [Authorize(Roles = "Doctor,Admin")]
+    [Authorize(Roles = "Doctor")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Upload(IFormFile file, string? description, string nationalId)
     {

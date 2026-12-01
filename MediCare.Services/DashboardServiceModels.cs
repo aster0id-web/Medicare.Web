@@ -36,7 +36,9 @@ public sealed record DoctorCalendarEventData(
 
 public sealed record PatientDashboardData(
     IReadOnlyList<Appointment> Appointments,
-    IReadOnlyList<PatientMedicalRecordData> Records);
+    IReadOnlyList<PatientMedicalRecordData> Records,
+    string? MedicalHistory,
+    string? Allergies);
 
 public sealed record PatientMedicalRecordData(
     int Id,

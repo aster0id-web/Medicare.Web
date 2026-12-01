@@ -1,0 +1,121 @@
+@model MediCare.Web.Models.DoctorsDirectoryViewModel
+
+@{
+    ViewData["Title"] = "Our Doctors";
+    string Initials(string? firstName, string? lastName) =>
+        $"{(string.IsNullOrWhiteSpace(firstName) ? "" : firstName.Trim()[0].ToString())}{(string.IsNullOrWhiteSpace(lastName) ? "" : lastName.Trim()[0].ToString())}".ToUpperInvariant();
+    string FormatDays(string? days) =>
+        string.IsNullOrWhiteSpace(days)
+            ? "By appointment"
+            : string.Join(", ", days.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+    string FormatHours(TimeSpan start, TimeSpan end) =>
+        $"{DateTime.Today.Add(start):h:mm tt} - {DateTime.Today.Add(end):h:mm tt}";
+}
+
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-4">
+    <div>
+        <p class="text-primary text-uppercase fw-bold small mb-1">Medical Team</p>
+        <h1 class="display-6 fw-bold mb-1">Find a Doctor</h1>
+        <p class="text-secondary mb-0">Browse our specialists, check consultation fees and availability, and book your visit.</p>
+    </div>
+    <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-2 fs-6 align-self-start align-self-md-end">
+        @Model.Doctors.Count @(Model.Doctors.Count == 1 ? "Doctor" : "Doctors") Available
+    </span>
+</div>
+
+<section class="card border-0 shadow-sm mb-4">
+    <div class="card-body p-3 p-md-4">
+        <form asp-controller="Home" asp-action="Doctors" method="get" class="row g-3 align-items-end">
+            <div class="col-12 col-md-5">
+                <label for="doctorSearch" class="form-label fw-semibold">Search by Doctor Name</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-search" aria-hidden="true"></i></span>
+                    <input id="doctorSearch"
+                           name="search"
+                           type="search"
+                           class="form-control"
+                           value="@Model.Search"
+                           placeholder="e.g., Jana Mohamed..." />
+                </div>
+            </div>
+            <div class="col-12 col-md-4">
+                <label for="specializationFilter" class="form-label fw-semibold">Specialization</label>
+                <select id="specializationFilter" name="specializationId" class="form-select">
+                    <option value="">All Specializations</option>
+                    @foreach (var specialization in Model.Specializations)
+                    {
+                        <option value="@specialization.Id" selected="@(Model.SelectedSpecializationId == specialization.Id)">
+                            @specialization.Name
+                        </option>
+                    }
+                </select>
+            </div>
+            <div class="col-12 col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-grow-1">Search</button>
+                @if (!string.IsNullOrWhiteSpace(Model.Search) || Model.SelectedSpecializationId.HasValue)
+                {
+                    <a asp-controller="Home" asp-action="Doctors" class="btn btn-outline-secondary">Reset</a>
+                }
+            </div>
+        </form>
+    </div>
+</section>
+
+@if (Model.Doctors.Count == 0)
+{
+    <div class="card border-0 shadow-sm">
+        <div class="card-body text-center py-5">
+            <i class="bi bi-person-x fs-1 text-secondary d-block mb-3" aria-hidden="true"></i>
+            <h2 class="h5 mb-2">No doctors match your search</h2>
+            <p class="text-secondary mb-3">Try adjusting the doctor name or selecting another specialization.</p>
+            <a asp-controller="Home" asp-action="Doctors" class="btn btn-outline-primary rounded-pill px-4">View All Doctors</a>
+        </div>
+    </div>
+}
+else
+{
+    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+        @foreach (var doctor in Model.Doctors)
+        {
+            <div class="col">
+                <article class="card h-100 border-0 shadow-sm">
+                    <div class="card-body d-flex flex-column p-4">
+                        <div class="d-flex align-items-center gap-3 mb-3">
+                            <span class="person-avatar fs-5" style="width: 3rem; height: 3rem;" aria-hidden="true">
+                                @Initials(doctor.FirstName, doctor.LastName)
+                            </span>
+                            <div>
+                                <h2 class="h5 fw-bold mb-1">Dr. @doctor.FirstName @doctor.LastName</h2>
+                                <span class="badge bg-primary-subtle text-primary rounded-pill">
+                                    @(doctor.Specialization?.Name ?? "General Care")
+                                </span>
+                            </div>
+                        </div>
+
+                        <ul class="list-unstyled text-secondary small d-flex flex-column gap-2 mb-4">
+                            <li>
+                                <i class="bi bi-cash-coin me-2 text-primary" aria-hidden="true"></i>
+                                <strong class="text-body">Consultation Fee:</strong> @doctor.ConsultationFee.ToString("N0") EGP
+                            </li>
+                            <li>
+                                <i class="bi bi-calendar-week me-2 text-primary" aria-hidden="true"></i>
+                                <strong class="text-body">Working Days:</strong> @FormatDays(doctor.AvailableDays)
+                            </li>
+                            <li>
+                                <i class="bi bi-clock me-2 text-primary" aria-hidden="true"></i>
+                                <strong class="text-body">Hours:</strong> @FormatHours(doctor.StartTime, doctor.EndTime)
+                            </li>
+                        </ul>
+
+                        <div class="mt-auto pt-2">
+                            <a href="@Url.Action("Book", "Appointment", new { specializationId = doctor.SpecializationId })"
+                               class="btn btn-primary w-100 rounded-pill fw-semibold">
+                                Book Appointment
+                            </a>
+                        </div>
+                    </div>
+                </article>
+            </div>
+        }
+    </div>
+}

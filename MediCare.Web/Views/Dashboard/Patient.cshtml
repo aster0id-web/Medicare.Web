@@ -139,6 +139,30 @@
     </div>
 </section>
 
+<section class="card border-0 shadow-sm mb-4">
+    <div class="card-header border-0 pt-4 px-4">
+        <h2 class="h4 mb-0">Medical History &amp; Allergies</h2>
+    </div>
+    <div class="card-body px-4 pb-4">
+        <form asp-controller="Dashboard" asp-action="UpdateMedicalProfile" method="post">
+            @Html.AntiForgeryToken()
+            <div class="row g-3">
+                <div class="col-12 col-md-6">
+                    <label for="medicalHistory" class="form-label fw-semibold">Medical History</label>
+                    <textarea id="medicalHistory" name="medicalHistory" class="form-control" rows="3" placeholder="e.g., Chronic conditions, past surgeries, ongoing treatments...">@Model.MedicalHistory</textarea>
+                </div>
+                <div class="col-12 col-md-6">
+                    <label for="allergies" class="form-label fw-semibold">Allergies</label>
+                    <textarea id="allergies" name="allergies" class="form-control" rows="3" placeholder="e.g., Penicillin, peanuts, latex (or None known)...">@Model.Allergies</textarea>
+                </div>
+            </div>
+            <div class="mt-3 d-flex justify-content-end">
+                <button type="submit" class="btn btn-primary rounded-pill px-4">Save Medical Profile</button>
+            </div>
+        </form>
+    </div>
+</section>
+
 <section class="card border-0 shadow-sm">
     <div class="card-header border-0 pt-4 px-4">
         <h2 class="h4 mb-0">Your Medical Records</h2>

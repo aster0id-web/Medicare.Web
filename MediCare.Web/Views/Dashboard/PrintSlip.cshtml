@@ -68,7 +68,18 @@
 		</div>
 
 		<footer class="print-slip-actions d-flex flex-wrap justify-content-end gap-2 px-4 pb-4 px-md-5 pb-md-5">
-			<a asp-controller="Dashboard" asp-action="Patient" class="btn btn-outline-secondary app-print-hide">Back</a>
+			@if (User.IsInRole("Admin"))
+			{
+				<a asp-controller="Admin" asp-action="Dashboard" class="btn btn-outline-secondary app-print-hide">Back</a>
+			}
+			else if (User.IsInRole("Doctor"))
+			{
+				<a asp-controller="Dashboard" asp-action="Doctor" class="btn btn-outline-secondary app-print-hide">Back</a>
+			}
+			else
+			{
+				<a asp-controller="Dashboard" asp-action="Patient" class="btn btn-outline-secondary app-print-hide">Back</a>
+			}
 			<button type="button" class="btn btn-primary app-print-hide" onclick="window.print()"><i class="bi bi-printer me-2" aria-hidden="true"></i>Print / Save as PDF</button>
 		</footer>
 	</article>

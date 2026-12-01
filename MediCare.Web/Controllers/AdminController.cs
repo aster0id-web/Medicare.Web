@@ -18,9 +18,6 @@ public class AdminController : Controller
     public async Task<IActionResult> Dashboard()
     {
         var dashboard = await _adminService.GetDashboardAsync();
-        ViewBag.TotalDoctors = dashboard.TotalDoctors;
-        ViewBag.TotalPatients = dashboard.TotalPatients;
-        ViewBag.TotalAppointments = dashboard.TotalAppointments;
         return View(dashboard);
     }
 

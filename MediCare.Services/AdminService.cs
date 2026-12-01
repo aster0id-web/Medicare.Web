@@ -75,9 +75,15 @@ public class AdminService : IAdminService
         if (string.IsNullOrWhiteSpace(specializationName))
             return;
 
+        var trimmedName = specializationName.Trim();
+        var exists = await _dbContext.MedicalSpecializations
+            .AnyAsync(s => s.Name.ToLower() == trimmedName.ToLower());
+        if (exists)
+            return;
+
         _dbContext.MedicalSpecializations.Add(new MedicalSpecialization
         {
-            Name = specializationName
+            Name = trimmedName
         });
         await _dbContext.SaveChangesAsync();
     }

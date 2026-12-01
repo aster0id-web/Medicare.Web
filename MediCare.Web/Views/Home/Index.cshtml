@@ -62,46 +62,43 @@
         </div>
         <p class="text-secondary mb-0">Choose a department to start booking your visit.</p>
     </div>
+    @{
+        var specIds = ViewBag.SpecializationIds as IDictionary<string, int> ?? new Dictionary<string, int>();
+        int? SpecId(string name) => specIds.TryGetValue(name, out var id) ? id : null;
+    }
     <div class="row g-3">
         <div class="col-6 col-lg-4">
-            <a class="department-card" asp-controller="Appointment" asp-action="Book" asp-route-specializationId="1">
+            <a class="department-card" asp-controller="Appointment" asp-action="Book" asp-route-specializationId="@SpecId("Cardiology")">
                 <span class="department-icon"><i class="bi bi-heart-pulse-fill" aria-hidden="true"></i></span>
                 <span class="department-name">Cardiology</span>
                 <i class="bi bi-arrow-up-right department-arrow" aria-hidden="true"></i>
             </a>
         </div>
         <div class="col-6 col-lg-4">
-            <a class="department-card" asp-controller="Appointment" asp-action="Book" asp-route-specializationId="5">
+            <a class="department-card" asp-controller="Appointment" asp-action="Book" asp-route-specializationId="@SpecId("Orthopedics")">
                 <span class="department-icon"><i class="bi bi-bandaid-fill" aria-hidden="true"></i></span>
                 <span class="department-name">Orthopedics</span>
                 <i class="bi bi-arrow-up-right department-arrow" aria-hidden="true"></i>
             </a>
         </div>
         <div class="col-6 col-lg-4">
-            <a class="department-card" asp-controller="Appointment" asp-action="Book" asp-route-specializationId="4">
+            <a class="department-card" asp-controller="Appointment" asp-action="Book" asp-route-specializationId="@SpecId("Pediatrics")">
                 <span class="department-icon"><i class="bi bi-balloon-heart-fill" aria-hidden="true"></i></span>
                 <span class="department-name">Pediatrics</span>
                 <i class="bi bi-arrow-up-right department-arrow" aria-hidden="true"></i>
             </a>
         </div>
         <div class="col-6 col-lg-4">
-            <a class="department-card" asp-controller="Appointment" asp-action="Book">
+            <a class="department-card" asp-controller="Appointment" asp-action="Book" asp-route-specializationId="@SpecId("Internal Medicine")">
                 <span class="department-icon"><i class="bi bi-hospital-fill" aria-hidden="true"></i></span>
                 <span class="department-name">Internal Medicine</span>
                 <i class="bi bi-arrow-up-right department-arrow" aria-hidden="true"></i>
             </a>
         </div>
         <div class="col-6 col-lg-4">
-            <a class="department-card" asp-controller="Appointment" asp-action="Book" asp-route-specializationId="2">
+            <a class="department-card" asp-controller="Appointment" asp-action="Book" asp-route-specializationId="@SpecId("Dermatology")">
                 <span class="department-icon"><i class="bi bi-brightness-high-fill" aria-hidden="true"></i></span>
                 <span class="department-name">Dermatology</span>
-                <i class="bi bi-arrow-up-right department-arrow" aria-hidden="true"></i>
-            </a>
-        </div>
-        <div class="col-6 col-lg-4">
-            <a class="department-card" asp-controller="Appointment" asp-action="Book" asp-route-specializationId="3">
-                <span class="department-icon"><i class="bi bi-lightning-charge-fill" aria-hidden="true"></i></span>
-                <span class="department-name">Neurology</span>
                 <i class="bi bi-arrow-up-right department-arrow" aria-hidden="true"></i>
             </a>
         </div>

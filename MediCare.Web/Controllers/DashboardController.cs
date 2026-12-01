@@ -44,8 +44,27 @@ namespace MediCare.Web.Controllers
                         DoctorName = record.DoctorName
                     })
                     .ToList(),
-                Appointments = dashboard.Appointments.ToList()
+                Appointments = dashboard.Appointments.ToList(),
+                MedicalHistory = dashboard.MedicalHistory,
+                Allergies = dashboard.Allergies
             });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Patient")]
+        public async Task<IActionResult> UpdateMedicalProfile(string? medicalHistory, string? allergies)
+        {
+            var userId = _userManager.GetUserId(User);
+            if (userId == null)
+                return NotFound("Patient profile not found.");
+
+            var updated = await _dashboardService.UpdatePatientMedicalProfileAsync(userId, medicalHistory, allergies);
+            if (!updated)
+                return NotFound("Patient profile not found.");
+
+            TempData["SuccessMessage"] = "Your medical history and allergies were updated.";
+            return RedirectToAction(nameof(Patient));
         }
 
         [HttpGet]
@@ -156,5 +175,7 @@ namespace MediCare.Web.Controllers
     {
         public IList<PatientRecordViewModel> Records { get; set; } = new List<PatientRecordViewModel>();
         public IList<Appointment> Appointments { get; set; } = new List<Appointment>();
+        public string? MedicalHistory { get; set; }
+        public string? Allergies { get; set; }
     }
 }

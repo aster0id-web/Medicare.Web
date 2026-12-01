@@ -148,8 +148,9 @@ public sealed class AiAssistantService : IAiAssistantService
         var specialization = targetName == null
             ? null
             : specializations.FirstOrDefault(item =>
-                string.Equals(item.Name, targetName, StringComparison.OrdinalIgnoreCase) ||
-                item.Name.Contains(targetName, StringComparison.OrdinalIgnoreCase));
+                (string.Equals(item.Name, targetName, StringComparison.OrdinalIgnoreCase) ||
+                 item.Name.Contains(targetName, StringComparison.OrdinalIgnoreCase)) &&
+                doctors.Any(doctor => doctor.SpecializationId == item.Id));
 
         if (specialization == null)
         {

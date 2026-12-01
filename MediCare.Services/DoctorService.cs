@@ -15,6 +15,11 @@ public class DoctorService : IDoctorService
 
     public async Task<IEnumerable<Doctor>> GetAllDoctorsAsync()
     {
-        return await _dbContext.Doctors.ToListAsync();
+        return await _dbContext.Doctors
+            .AsNoTracking()
+            .Include(d => d.Specialization)
+            .OrderBy(d => d.FirstName)
+            .ThenBy(d => d.LastName)
+            .ToListAsync();
     }
 }

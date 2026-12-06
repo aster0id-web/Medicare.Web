@@ -1,5 +1,7 @@
 # MediCare Solution Overview
 
+<img width="1280" height="720" alt="MediCare DEPI Project Infographic" src="https://github.com/user-attachments/assets/2c85f7ca-f644-4396-b9b1-0e3d2781becc" />
+
 ## 3-Tier Architecture & Testing
 - **MediCare.Data** – Entity Framework Core data layer targeting **SQL Server**. Contains `MediCareDbContext`, entity definitions, repositories/unit of work (`IUnitOfWork`), and EF Core migrations.
 - **MediCare.Services** – Business-logic layer. Exposes service interfaces (e.g., `IAdminService`, `IAppointmentService`, `IDashboardService`, `IDoctorService`, `IMedicalRecordService`, `IAiAssistantService`, `IRegistrationService`) that are injected into controllers.

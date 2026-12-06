@@ -1,7 +1,18 @@
-# MediCare Solution Overview
+# 🏥 MediCare — 3-Tier Clinic Management & AI Triage Platform
 
-<img width="1280" height="720" alt="MediCare DEPI Project Infographic" src="https://github.com/user-attachments/assets/2c85f7ca-f644-4396-b9b1-0e3d2781becc" />
+> **DEPI Graduation Project (Full Stack .NET Track)** — Built by **Shehab, Rahaf, Shahd, Amr, Omar, and Abdelrahman**.
 
+<img width="100%" alt="MediCare DEPI Project Infographic" src="https://github.com/user-attachments/assets/cacf558c-eaba-4392-8344-ea66029557ef" />
+
+## 📸 UI Highlights (Dark Mode)
+
+| Master Admin Analytics | Doctor Workspace (FullCalendar & SignalR) |
+| :---: | :---: |
+| <img width="100%" alt="Master Admin Analytics" src="https://github.com/user-attachments/assets/b262b2f2-cb18-446c-afa3-f7d6a411ef95" /> | <img width="100%" alt="Doctor Workspace" src="https://github.com/user-attachments/assets/e577bbc9-972d-48cf-adf3-fbe1eee13e6b" /> |
+
+| Smart 3-Step Booking | Gemini AI Symptom Triage |
+| :---: | :---: |
+| <img width="340" alt="Smart 3-Step Booking Engine" src="https://github.com/user-attachments/assets/315f9b23-fd77-4e0b-b5da-77e11cc239c2" /> | <img width="340" alt="Gemini AI Symptom Triage" src="https://github.com/user-attachments/assets/6ca55e8c-e372-4c19-900e-35506df62447" /> |
 ## 3-Tier Architecture & Testing
 - **MediCare.Data** – Entity Framework Core data layer targeting **SQL Server**. Contains `MediCareDbContext`, entity definitions, repositories/unit of work (`IUnitOfWork`), and EF Core migrations.
 - **MediCare.Services** – Business-logic layer. Exposes service interfaces (e.g., `IAdminService`, `IAppointmentService`, `IDashboardService`, `IDoctorService`, `IMedicalRecordService`, `IAiAssistantService`, `IRegistrationService`) that are injected into controllers.
